@@ -55,6 +55,7 @@ namespace LastSignal.Editor
             DecorateCell(Required(station.transform, "PWR module - correct"), true);
             DecorateCell(Required(station.transform, "AUX module - incorrect"), false);
             ConfigureLighting(root.transform, prototype.transform, station.transform);
+            ServiceBayAtmospherePass.Apply(root.transform, prototype.transform, station.transform);
             MarkStatic(root.transform.Find("Modular Room"));
             MarkStatic(root.transform.Find("Repair Console Art"));
             MarkStatic(station.transform.Find(CabinetArtName));

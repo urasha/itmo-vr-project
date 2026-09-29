@@ -1,0 +1,1 @@
+Camera samples: 162; exposed background pixels: 0

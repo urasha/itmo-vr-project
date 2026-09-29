@@ -1,0 +1,24 @@
+Last Signal audio verification — 2026-09-29
+Unity 6000.3.25f1; Android active target; Prototype.unity saved outside Play Mode.
+17 generated mono 32 kHz clips; 2,507,628 bytes of source WAV data.
+1 AudioListener, 11 AudioSources, 1 Service Bay Audio root after repeated builder execution.
+Compilation completed without errors. Editor Console ground truth: 0 errors, 1 warning.
+The CLI buffer also retained an earlier main-thread timeout during asset refresh; retry succeeded.
+134 original XR/mechanics component snapshots matched after leaving Play Mode.
+
+Observed in Play Mode:
+- Fault and ventilation loops play; stable generator initially has zero gain.
+- A timed hull knock and hull creaks triggered from their spatial emitters.
+- Wrong module physically entered the socket: Socket_Reject played; puzzle unsolved.
+- Simulated XRI select callbacks triggered Module_Grab and Module_Release.
+- Dropping the module onto the tabletop triggered Module_Impact_1.
+- Correct module physically entered the socket: puzzle solved, Socket_Lock then Power_Start.
+- Fault hum faded toward zero; stable hum toward 0.143 and ventilation toward 0.1365.
+- Manual input supplied to the actual continuous move provider: 1 footstep.
+- A queued teleport request moved the origin: 0 additional footsteps.
+- Temporary settings copy: effects gain 0.4 produced source volume 0.192 independently
+  while atmosphere faded toward zero. Original settings restored afterward.
+
+Not verified: perceived sound balance/localization through Quest speakers or headphones,
+physical controller input, audio DSP cost and frame rate on Quest 3S.
+No Android build or device deployment was performed for this audio pass.
