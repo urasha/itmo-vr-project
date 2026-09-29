@@ -10,7 +10,7 @@ namespace LastSignal.Editor
 {
     public static class PrototypeSceneBuilder
     {
-        private const string ScenePath = "Assets/LastSignal/Scenes/Prototype.unity";
+        private const string ScenePath = "Assets/Game/Scenes/Prototype.unity";
         private const string RigPath = "Assets/Samples/XR Interaction Toolkit/3.3.2/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
         private const string RootName = "Last Signal Prototype";
 

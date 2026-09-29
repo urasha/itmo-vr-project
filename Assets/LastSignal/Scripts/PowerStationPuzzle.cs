@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -23,6 +24,9 @@ namespace LastSignal
 
         private bool solved;
         private float nextLostCheck;
+
+        public bool IsSolved => solved;
+        public event Action Solved;
 
         public void Configure(
             XRSocketInteractor stationSocket, Transform attach,
@@ -103,6 +107,7 @@ namespace LastSignal
             indicator.sharedMaterial = readyMaterial;
             compartment.sharedMaterial = litMaterial;
             compartmentLight.enabled = true;
+            Solved?.Invoke();
         }
 
         private void OnReturnSelected(SelectEnterEventArgs args)

@@ -11,7 +11,7 @@ namespace LastSignal.Editor
 {
     public static class PowerPuzzleSceneBuilder
     {
-        private const string ScenePath = "Assets/LastSignal/Scenes/Prototype.unity";
+        private const string ScenePath = "Assets/Game/Scenes/Prototype.unity";
         private const string PuzzleRootName = "Power Puzzle";
         private const string MaterialsFolder = "Assets/LastSignal/Materials";
 
