@@ -72,6 +72,7 @@ namespace LastSignal.Editor
             Get("Emergency Red Emissive").SetColor("_EmissionColor", new Color(.8f,.018f,.008f));
             cyan.SetColor("_EmissionColor", new Color(.12f,.52f,.66f));
             Get("Ready Green Emissive").SetColor("_EmissionColor", new Color(.02f,.85f,.12f));
+            if (File.Exists(PolyHavenPbrPass.ActiveMarker)) PolyHavenPbrPass.ApplyToExistingMaterials();
         }
 
         private static void Surface(Material material, string family, Color tint, float bump)
@@ -195,6 +196,12 @@ namespace LastSignal.Editor
             tex.SetPixels(pixels); tex.Apply();
             File.WriteAllBytes($"{TextureFolder}/{family}_{map}.png",tex.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(tex);
+        }
+
+        public static Mesh PanelMesh(Vector3 size)
+        {
+            if (template == null) template = AssetDatabase.LoadAssetAtPath<Mesh>(Art + "Meshes/Beveled Unit Box.asset");
+            return Bevel(size);
         }
 
         private static Mesh Bevel(Vector3 size, bool normalized=false)

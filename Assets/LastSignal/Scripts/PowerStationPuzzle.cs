@@ -15,6 +15,9 @@ namespace LastSignal
         [SerializeField] private XRGrabInteractable auxiliaryModule;
         [SerializeField] private Transform powerHome;
         [SerializeField] private Transform auxiliaryHome;
+        [SerializeField] private XRGrabInteractable thirdModule;
+        [SerializeField] private Transform thirdHome;
+        [SerializeField] private Bounds playableBounds = new Bounds(new Vector3(1, 2.5f, -2.5f), new Vector3(9.6f, 5.8f, 10.6f));
         [SerializeField] private XRSimpleInteractable returnButton;
         [SerializeField] private Renderer indicator;
         [SerializeField] private Material readyMaterial;
@@ -26,6 +29,14 @@ namespace LastSignal
         private float nextLostCheck;
 
         public bool IsSolved => solved;
+        public bool IsIncorrectModule(IXRSelectInteractable item) => ReferenceEquals(item, auxiliaryModule) || (thirdModule != null && ReferenceEquals(item, thirdModule));
+        public void ConfigureCandidates(XRGrabInteractable third, Transform correctReturn, Transform auxiliaryReturn, Transform thirdReturn)
+        {
+            thirdModule = third;
+            powerHome = correctReturn;
+            auxiliaryHome = auxiliaryReturn;
+            thirdHome = thirdReturn;
+        }
         public event Action Solved;
 
         public void Configure(
@@ -115,6 +126,7 @@ namespace LastSignal
             if (!solved)
                 ReturnToTable(powerModule, powerHome);
             ReturnToTable(auxiliaryModule, auxiliaryHome);
+            ReturnToTable(thirdModule, thirdHome);
         }
 
         private void Update()
@@ -126,15 +138,15 @@ namespace LastSignal
             if (!solved)
                 ReturnIfLost(powerModule, powerHome);
             ReturnIfLost(auxiliaryModule, auxiliaryHome);
+            ReturnIfLost(thirdModule, thirdHome);
         }
 
-        private static void ReturnIfLost(XRGrabInteractable module, Transform home)
+        private void ReturnIfLost(XRGrabInteractable module, Transform home)
         {
             if (module == null || module.isSelected)
                 return;
 
-            if (module.transform.position.y < -0.35f ||
-                Vector3.Distance(module.transform.position, home.position) > 2.5f)
+            if (!playableBounds.Contains(module.transform.position))
                 ReturnToTable(module, home);
         }
 

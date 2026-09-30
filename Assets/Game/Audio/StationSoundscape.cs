@@ -46,7 +46,7 @@ namespace LastSignal.Game.Audio
 
         private void OnSocketSelected(SelectEnterEventArgs args)
         {
-            if (repaired || args.interactableObject != incorrectModule || Time.time < nextReject) return;
+            if (repaired || !puzzle.IsIncorrectModule(args.interactableObject) || Time.time < nextReject) return;
             nextReject = Time.time + 1.5f;
             stationEffects.Play(reject, .65f);
         }

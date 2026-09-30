@@ -9,8 +9,13 @@
 /.utmp/
 /MemoryCaptures/
 /Recordings/
+/Artifacts/
 /Assets/_Recovery/
 /Assets/_Recovery.meta
+/Assets/Resources/PerformanceTestRunInfo.json
+/Assets/Resources/PerformanceTestRunInfo.json.meta
+/Assets/Resources/PerformanceTestRunSettings.json
+/Assets/Resources/PerformanceTestRunSettings.json.meta
 
 # IDE generated files
 /.vs/

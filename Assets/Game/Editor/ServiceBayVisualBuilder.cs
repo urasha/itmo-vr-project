@@ -65,6 +65,8 @@ namespace LastSignal.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Last Signal] Service bay visual pass saved. Gameplay components and transforms preserved.");
+            if (GameObject.Find("Station Expansion") != null)
+                StationExpansionBuilder.Build();
         }
 
         private static void EnsureFolders()
