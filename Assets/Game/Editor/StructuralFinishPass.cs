@@ -53,6 +53,7 @@ namespace LastSignal.Game.Editor
             Directory.CreateDirectory("Artifacts/StructuralFinish");
             File.WriteAllLines("Artifacts/StructuralFinish/apply.txt", audit);
             Debug.Log("[Last Signal] Structural finish saved. " + string.Join("; ", audit));
+            if (GameObject.Find("Station surface depth") != null) SurfaceDepthPass.Apply();
         }
 
         static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/Materials/" + name + ".mat")
@@ -318,7 +319,7 @@ namespace LastSignal.Game.Editor
             EditorUtility.CopySerialized(mesh, existing); UnityEngine.Object.DestroyImmediate(mesh); EditorUtility.SetDirty(existing); return existing;
         }
         static string PointKey(Vector3 p) => Mathf.RoundToInt(p.x * 10000) + "," + Mathf.RoundToInt(p.y * 10000) + "," + Mathf.RoundToInt(p.z * 10000);
-        static string TriangleKey(Vector3 a, Vector3 b, Vector3 c)
+        internal static string TriangleKey(Vector3 a, Vector3 b, Vector3 c)
         {
             var keys = new[] { PointKey(a), PointKey(b), PointKey(c) }; Array.Sort(keys, StringComparer.Ordinal); return string.Join("/", keys);
         }
@@ -330,7 +331,8 @@ namespace LastSignal.Game.Editor
                 var inputPath = AssetDatabase.GetAssetPath(source);
                 // If a prior invocation already filtered this batch, start from its saved immutable input.
                 var baseline = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/Input " + batch.name + ".asset");
-                if (!inputPath.StartsWith(Folder + "/")) baseline = Save("Input " + batch.name, UnityEngine.Object.Instantiate(source));
+                if (!inputPath.StartsWith(Folder + "/") && !inputPath.StartsWith(SurfaceDepthPass.MeshFolder + "/"))
+                    baseline = Save("Input " + batch.name, UnityEngine.Object.Instantiate(source));
                 if (baseline == null) throw new InvalidOperationException("Missing baseline for " + batch.name);
                 var removedKeys = new HashSet<string>();
                 foreach (var marker in markers.Where(r => r.sharedMaterial == batch.sharedMaterial))
@@ -348,7 +350,7 @@ namespace LastSignal.Game.Editor
             }
         }
 
-        static Mesh Compact(Mesh source, List<int> triangles)
+        internal static Mesh Compact(Mesh source, List<int> triangles)
         {
             var used = triangles.Distinct().OrderBy(i => i).ToArray();
             var map = used.Select((old, index) => (old, index)).ToDictionary(p => p.old, p => p.index);
