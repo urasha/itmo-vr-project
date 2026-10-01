@@ -47,30 +47,19 @@ namespace LastSignal.Game.Editor
             Label(stand, "Flashlight stand instructions", new Vector3(0, .84f, -.143f), "ФОНАРЬ Ф-01\nХВАТ: ВЗЯТЬ\nКУРОК: СВЕТ", new Vector2(.35f, .17f), .032f, Quaternion.identity);
             Label(stand, "Flashlight recovery label", new Vector3(.115f, .998f, .108f), "ВОЗВРАТ", new Vector2(.095f, .06f), .015f, Quaternion.Euler(90, 0, 0));
 
-            var beltGo = new GameObject("Flashlight belt holster"); beltGo.transform.SetParent(root, false);
-            var belt = beltGo.AddComponent<FlashlightHolster>(); belt.playerRoot = origin.transform; belt.playerHead = origin.Camera.transform;
-            belt.palms = UnityEngine.Object.FindObjectsByType<HandGrabPolicy>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(p => p.palm).ToArray();
-            var dock = new GameObject("Flashlight belt dock").transform; dock.SetParent(belt.transform, false); belt.dock = dock;
-            var zone = beltGo.AddComponent<BoxCollider>(); zone.isTrigger = true; zone.size = belt.captureSize; belt.captureZone = zone;
-            Box(dock, "Holster back plate", new Vector3(0, -.039f, -.02f), new Vector3(.075f, .018f, .15f), rubber, false);
-            foreach (float z in new[] { -.075f, .025f })
-            {
-                Box(dock, "Holster bottom saddle", new Vector3(0, -.028f, z), new Vector3(.069f, .012f, .016f), steel, false);
-                foreach (float x in new[] { -.030f, .030f }) Box(dock, "Holster spring clip", new Vector3(x, -.008f, z), new Vector3(.008f, .032f, .016f), steel, false);
-            }
             var torch = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), root);
             torch.transform.SetPositionAndRotation(home.position, home.rotation);
             var flashlight = torch.GetComponent<HandheldFlashlight>(); flashlight.home = home; flashlight.sceneParent = root;
-            flashlight.holster = belt; flashlight.playerHead = origin.Camera.transform; flashlight.recoveryButton = returnButton; belt.flashlight = flashlight;
-            belt.RefreshPose(true); flashlight.SetOn(true);
+            flashlight.playerHead = origin.Camera.transform; flashlight.recoveryButton = returnButton;
+            flashlight.SetOn(true);
             root.gameObject.AddComponent<StationPowerSequence>(); ApplyLighting();
             var route = new GameObject("Stair emergency guide fixture").transform; route.SetParent(root, false); route.position = new Vector3(5.36f, 2.05f, -1.9f);
             Box(route, "Emergency fixture casing", Vector3.zero, new Vector3(.18f,.12f,.25f), paint, false);
-            Box(route, "Emergency guide lens", new Vector3(-.09f,-.055f,0), new Vector3(.012f,.018f,.18f), lensOn, false);
+            Box(route, "Emergency guide lens", new Vector3(-.09f,-.055f,0), new Vector3(.012f,.018f,.18f), Mat("Warning Orange"), false);
             var guideGo = new GameObject("Fixed stair emergency guide light"); guideGo.transform.SetParent(route, false); guideGo.transform.localPosition = new Vector3(-.20f,-.06f,0);
-            var guide = guideGo.AddComponent<Light>(); guide.type = LightType.Point; guide.range = 3.2f; guide.intensity = .22f; guide.color = new Color(.55f,.72f,.86f); guide.shadows = LightShadows.None;
+            var guide = guideGo.AddComponent<Light>(); guide.type = LightType.Point; guide.range = 1.5f; guide.intensity = .012f; guide.color = new Color(.55f,.72f,.86f); guide.shadows = LightShadows.None;
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene()); EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
-            Debug.Log("[Last Signal] One industrial flashlight, release-only belt dock and sequenced real station lights saved.");
+            Debug.Log("[Last Signal] Surface glove grip, luminous lens, switch clicks, lit lettering and dark power state saved; no holster.");
         }
 
         public static void ApplyLighting()
@@ -83,11 +72,14 @@ namespace LastSignal.Game.Editor
             sequence.inspection = GameObject.Find("Spare storage inspection light").GetComponent<Light>();
             sequence.fill = GameObject.Find("Directional Light").GetComponent<Light>();
             sequence.emergency = GameObject.Find("Red emergency pool").GetComponent<Light>();
+            var compartment = GameObject.Find("Compartment light")?.GetComponent<Light>();
+            if (compartment != null) { compartment.intensity = .015f; EditorUtility.SetDirty(compartment); }
             foreach (var controller in UnityEngine.Object.FindObjectsByType<ServiceBayLighting>(FindObjectsSortMode.None))
             {
                 var so = new SerializedObject(controller); so.FindProperty("sequenceControlsLights").boolValue = true; so.ApplyModifiedPropertiesWithoutUndo();
             }
             sequence.ApplyPreview(false); EditorUtility.SetDirty(sequence);
+            ApplyLettering();
         }
 
         static void CreatePrefab()
@@ -106,12 +98,12 @@ namespace LastSignal.Game.Editor
                 Surface(go.transform, "Flashlight painted housing", paintParts, paint);
                 Surface(go.transform, "Flashlight ribbed grip", rubberParts, rubber);
                 Surface(go.transform, "Flashlight metal rim and reflector", steelParts, steel);
-                var lens = Surface(go.transform, "Flashlight LED lens", new List<CombineInstance> { new CombineInstance { mesh = Lathe(new[] { new Vector2(.130f,.006f), new Vector2(.133f,.014f), new Vector2(.134f,0) }), transform = Matrix4x4.identity } }, lensOn).GetComponent<MeshRenderer>();
+                var lens = Surface(go.transform, "Flashlight LED lens", new List<CombineInstance> { new CombineInstance { mesh = Lathe(new[] { new Vector2(.147f,.032f), new Vector2(.149f,.031f), new Vector2(.150f,0) }), transform = Matrix4x4.identity } }, lensOn).GetComponent<MeshRenderer>();
                 var cap = go.AddComponent<CapsuleCollider>(); cap.direction = 2; cap.height = .27f; cap.radius = .024f;
                 var head = go.AddComponent<SphereCollider>(); head.radius = .042f; head.center = new Vector3(0,0,.109f);
                 var body = go.AddComponent<Rigidbody>(); body.mass = .35f; body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-                var grip = new GameObject("Flashlight glove grip").transform; grip.SetParent(go.transform, false); grip.localPosition = new Vector3(0,0,-.028f);
+                var grip = new GameObject("Flashlight glove grip").transform; grip.SetParent(go.transform, false); grip.localPosition = new Vector3(.034f,0,-.028f);
                 grip.localRotation = Quaternion.Euler(0,0,-90);
                 var grab = go.AddComponent<FlashlightGrabInteractable>(); grab.attachTransform = grip; grab.useDynamicAttach = false;
                 grab.movementType = XRBaseInteractable.MovementType.VelocityTracking; grab.attachEaseInTime = .10f; grab.retainTransformParent = false;
@@ -124,6 +116,11 @@ namespace LastSignal.Game.Editor
                 var data = lamp.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>() ?? lamp.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
                 var lightSettings = new SerializedObject(data); lightSettings.FindProperty("m_AdditionalLightsShadowResolutionTier").intValue = -1; lightSettings.ApplyModifiedPropertiesWithoutUndo();
                 var torch = go.AddComponent<HandheldFlashlight>(); torch.grab = grab; torch.body = body; torch.beam = beam; torch.lens = lens; torch.onLens = lensOn; torch.offLens = lensOff;
+                var audio = go.AddComponent<AudioSource>(); audio.playOnAwake = false; audio.spatialBlend = 1;
+                audio.minDistance = .35f; audio.maxDistance = 3.5f; audio.dopplerLevel = 0; audio.reverbZoneMix = 0;
+                var voice = go.AddComponent<Audio.StationAudioVoice>(); voice.category = Audio.StationAudioVoice.Category.Effects;
+                voice.settings = AssetDatabase.LoadAssetAtPath<Audio.StationAudioSettings>("Assets/Game/Audio/Station Audio Settings.asset"); voice.gain = .45f;
+                torch.switchVoice = voice; torch.switchOn = SwitchClip(true); torch.switchOff = SwitchClip(false);
                 PrefabUtility.SaveAsPrefabAsset(go, PrefabPath);
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
@@ -135,7 +132,53 @@ namespace LastSignal.Game.Editor
             string path = Folder+"/"+name+".mat"; var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat,path); }
             mat.SetColor("_BaseColor",on ? new Color(.72f,.76f,.70f) : new Color(.15f,.20f,.22f)); mat.SetFloat("_Smoothness",.45f);
-            mat.SetColor("_EmissionColor",on ? new Color(.75f,.68f,.48f) : Color.black); mat.EnableKeyword("_EMISSION"); EditorUtility.SetDirty(mat); return mat;
+            mat.SetColor("_EmissionColor",on ? new Color(4f,3.65f,2.8f) : Color.black);
+            // URP material validation clears _EMISSION when the old EmissiveIsBlack flag remains.
+            mat.globalIlluminationFlags = on ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            if (on) mat.EnableKeyword("_EMISSION"); else mat.DisableKeyword("_EMISSION");
+            EditorUtility.SetDirty(mat); return mat;
+        }
+        static AudioClip SwitchClip(bool on)
+        {
+            const int rate = 22050, count = 1984;
+            string path = Folder + (on ? "/Flashlight switch on.wav" : "/Flashlight switch off.wav");
+            // Original short mechanical contact, deterministic and inexpensive PCM; no external asset.
+            using (var w = new BinaryWriter(File.Create(path)))
+            {
+                w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + count * 2);
+                w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);
+                w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+                w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(count * 2);
+                var random = new System.Random(on ? 71 : 83);
+                for (int i = 0; i < count; i++)
+                {
+                    double t = i / (double)rate, second = t - (on ? .016 : .022);
+                    double envelope = Math.Exp(-t * 210) + (second >= 0 ? .65 * Math.Exp(-second * 320) : 0);
+                    double sample = envelope * (.55 * (random.NextDouble() * 2 - 1) + .30 * Math.Sin(t * (on ? 2100 : 1500) * Math.PI * 2));
+                    w.Write((short)(Math.Max(-1, Math.Min(1, sample)) * 24000));
+                }
+            }
+            AssetDatabase.ImportAsset(path);
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path); importer.forceToMono = true;
+            var sampleSettings = importer.defaultSampleSettings; sampleSettings.loadType = AudioClipLoadType.DecompressOnLoad;
+            sampleSettings.compressionFormat = AudioCompressionFormat.PCM; importer.defaultSampleSettings = sampleSettings; importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+        public static Material LetteringMaterial(TMP_FontAsset font)
+        {
+            string path = "Assets/Game/Art/Fonts/" + font.name + " Lit.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null) { mat = new Material(font.material); AssetDatabase.CreateAsset(mat,path); }
+            mat.shader = Shader.Find("LastSignal/Lit SDF Lettering"); mat.mainTexture = font.atlasTexture;
+            EditorUtility.SetDirty(mat); return mat;
+        }
+        public static void ApplyLettering()
+        {
+            foreach (var text in UnityEngine.Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (text.font == null) continue;
+                text.fontSharedMaterial = LetteringMaterial(text.font); text.ForceMeshUpdate(); EditorUtility.SetDirty(text);
+            }
         }
         static GameObject Box(Transform parent,string name,Vector3 position,Vector3 size,Material mat,bool collision)
         {

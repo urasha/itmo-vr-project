@@ -236,6 +236,7 @@ namespace LastSignal.Game.Editor
         static void Configure(TextMeshPro tmp, string value, TMP_FontAsset font, float width, float height, bool major)
         {
             tmp.font = font;
+            tmp.fontSharedMaterial = LastSignal.Game.Editor.FlashlightSetup.LetteringMaterial(font);
             tmp.text = value;
             tmp.fontSize = 1f;
             tmp.alignment = TextAlignmentOptions.Center;

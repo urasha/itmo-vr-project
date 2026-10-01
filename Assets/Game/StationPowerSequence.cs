@@ -9,7 +9,10 @@ namespace LastSignal.Game
     {
         public PowerStationPuzzle puzzle;
         public Light repair, upper, inspection, fill, emergency;
-        public float repairEmergency = .10f, upperEmergency = .22f, inspectionEmergency = .025f, fillEmergency = .070f, redEmergency = .32f;
+        public float repairEmergency = 0, upperEmergency = 0, inspectionEmergency = 0, fillEmergency = 0, redEmergency = .035f;
+        public Color ambientEmergency = new Color(.001f, .0015f, .002f);
+        public Color ambientPowered = new Color(.12f, .145f, .18f);
+        public float reflectionPowered = .22f;
         public float repairPowered = 1.8f, upperPowered = 1.1f, inspectionPowered = .65f, fillPowered = .18f;
         public float firstRelayDelay = .20f, repairRamp = .40f, secondRelayDelay = .15f, upperRamp = .40f, inspectionRamp = .30f, fillRamp = .20f;
         public bool Starting { get; private set; }
@@ -28,6 +31,13 @@ namespace LastSignal.Game
             Set(inspection, powered ? inspectionPowered : inspectionEmergency);
             Set(fill, powered ? fillPowered : fillEmergency);
             Set(emergency, powered ? 0 : redEmergency); Powered = powered;
+            ApplyAmbient(powered ? 1 : 0);
+        }
+        void ApplyAmbient(float amount)
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.Lerp(ambientEmergency, ambientPowered, amount);
+            RenderSettings.reflectionIntensity = reflectionPowered * amount;
         }
         static void Set(Light light, float value) { if (light != null) { light.intensity = value; light.enabled = value > 0; } }
         void OnSolved() { if (!Powered && !Starting) StartCoroutine(Startup()); }
@@ -39,6 +49,8 @@ namespace LastSignal.Game
             yield return Ramp(upper, upperPowered, upperRamp);
             yield return Ramp(inspection, inspectionPowered, inspectionRamp);
             yield return Ramp(fill, fillPowered, fillRamp);
+            for (float t = 0; t < .25f; t += Time.deltaTime) { ApplyAmbient(t / .25f); yield return null; }
+            ApplyAmbient(1);
             Set(emergency, 0); Starting = false; Powered = true;
         }
         static IEnumerator Ramp(Light light, float target, float duration)

@@ -9,16 +9,22 @@ namespace LastSignal.Game
     {
         public Vector3 leftGripEuler = new Vector3(0, 0, 90);
         public Vector3 rightGripEuler = new Vector3(0, 0, -90);
+        // Contact point on the 29 mm grip radius, plus 5 mm glove clearance.
+        public Vector3 leftGripPosition = new Vector3(-.034f, 0, -.028f);
+        public Vector3 rightGripPosition = new Vector3(.034f, 0, -.028f);
 
         protected override void OnSelectEntering(SelectEnterEventArgs args)
         {
-            // A worn item is kinematic with trigger colliders. Restore its free state BEFORE XRI
-            // caches the original body settings, so its later Drop cannot restore a frozen belt body.
+            // Restore free physics before XRI caches the settings used on Drop.
             var body = GetComponent<Rigidbody>(); body.isKinematic = false; body.useGravity = true;
             foreach (var collider in colliders) if (collider != null) collider.isTrigger = false;
             var alignment = args.interactorObject.transform.parent?.GetComponentInChildren<ControllerHandAlignment>();
             if (attachTransform != null)
-                attachTransform.localRotation = Quaternion.Euler(alignment != null && alignment.leftHand ? leftGripEuler : rightGripEuler);
+            {
+                bool left = alignment != null && alignment.leftHand;
+                attachTransform.localPosition = left ? leftGripPosition : rightGripPosition;
+                attachTransform.localRotation = Quaternion.Euler(left ? leftGripEuler : rightGripEuler);
+            }
             base.OnSelectEntering(args);
         }
     }

@@ -14,10 +14,10 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace LastSignal.Game.Editor
 {
-    /// <summary>Only the flashlight, estimated belt and cabinet-to-power route. Simulated controller poses/input.</summary>
+    /// <summary>Only the flashlight, glove grip, recovery and cabinet-to-power route. Simulated controller poses/input.</summary>
     public static class FlashlightVerification
     {
-        const string Folder = "Artifacts/Flashlight";
+        const string Folder = "Artifacts/FlashlightRepair";
         [MenuItem("Last Signal/Verify Flashlight in Play Mode")]
         public static void Verify()
         {
@@ -71,7 +71,7 @@ namespace LastSignal.Game.Editor
             int firstFrame = Time.frameCount; yield return new WaitForSeconds(.6f);
             Require(Time.frameCount > firstFrame + 5, "Play frames are frozen");
             rows.Add("PASS: live Play frames " + firstFrame + " -> " + Time.frameCount);
-            var torch = UnityEngine.Object.FindFirstObjectByType<HandheldFlashlight>(); var belt = torch.holster;
+            var torch = UnityEngine.Object.FindFirstObjectByType<HandheldFlashlight>();
             var sequence = UnityEngine.Object.FindFirstObjectByType<StationPowerSequence>();
             var sound = UnityEngine.Object.FindFirstObjectByType<StationSoundscape>();
             var origin = UnityEngine.Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>();
@@ -90,11 +90,17 @@ namespace LastSignal.Game.Editor
                 controller.SetPositionAndRotation(new Vector3(1.5f, 1.5f, -3), Quaternion.identity);
             }
             origin.Camera.transform.SetPositionAndRotation(new Vector3(0, 1.65f, -1), Quaternion.identity);
-            belt.RefreshPose(true); yield return null;
+            yield return null;
             Require(!sequence.Powered && sequence.repair.intensity == sequence.repairEmergency && sequence.upper.intensity == sequence.upperEmergency, "Initial dark state overridden");
             Require(torch.beam.shadows == LightShadows.None && torch.grab.colliders.Count == 2, "Unexpected flashlight shadow/collider budget");
             Require(!torch.Process(sound.socket, torch.grab), "Flashlight may enter power socket");
             rows.Add("PASS: initial real emergency lights, one unshadowed moving spot, two item colliders; power socket rejects torch");
+            Require(RenderSettings.ambientLight.maxColorComponent <= .0021f && RenderSettings.reflectionIntensity == 0, "Ambient/reflection still illuminates room");
+            Require(UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(t=>t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering"), "Unlit world lettering remains");
+            Require(torch.switchOn != null && torch.switchOff != null && torch.switchVoice != null, "Switch audio missing");
+            Require(torch.onLens.GetColor("_EmissionColor").maxColorComponent >= 4 && torch.offLens.GetColor("_EmissionColor").maxColorComponent == 0, "Lens emission states incorrect");
+            Require(torch.onLens.IsKeywordEnabled("_EMISSION") && !torch.offLens.IsKeywordEnabled("_EMISSION"), "URP disabled lens emission variant");
+            rows.Add("PASS: dark actual ambient, zero pre-power reflections, lit TMP lettering, emissive on lens/nonemissive off lens and two switch clips");
             CaptureReview("Emergency");
             var initialPosition = torch.transform.position;
             Require(initialPosition.y > .95f && initialPosition.y < 1.08f, "Flashlight fell through start stand");
@@ -122,15 +128,21 @@ namespace LastSignal.Game.Editor
                 hand.interactor.activateInput.QueueManualState(true, 1); yield return new WaitForSeconds(.1f);
                 hand.interactor.activateInput.QueueManualState(false, 0); yield return null;
                 Require(torch.IsOn == before && !hand.pointer.enabled, "Toggle conflicts with held remote pointer");
+                Require(torch.switchVoice.PlayCount >= 2 && torch.switchVoice.LastClip == (torch.IsOn ? torch.switchOn.name : torch.switchOff.name), "Switch clicks not dispatched");
                 Require(!torch.TryRecover(), "Held flashlight recovered");
                 Capture("Grip" + hand.transform.parent.name.Replace(" ", ""), origin.Camera.transform.position, torch.transform.position);
                 sequence.ApplyPreview(true);
                 Capture("GripLit" + hand.transform.parent.name.Replace(" ", ""), torch.transform.position + new Vector3(.32f,.18f,-.40f), torch.transform.position);
+                Capture("GripInner" + hand.transform.parent.name.Replace(" ", ""), torch.transform.position + new Vector3(-.28f,.10f,-.30f), torch.transform.position);
+                var authoredGrip = torch.grab as FlashlightGrabInteractable;
+                Require(authoredGrip != null && Mathf.Abs(torch.grab.attachTransform.localPosition.x) > .029f, "Grip remains inside handle mesh");
+                var glovePose = hand.transform.parent.GetComponentInChildren<EngineerGlovePose>();
+                Require(glovePose != null && Quaternion.Angle(glovePose.middle[0].localRotation, Quaternion.Euler(0,0,6.8f)) < 1f, "Flashlight pose bends metacarpal/palm");
                 sequence.ApplyPreview(false);
                 rows.Add("Glove renderers " + hand.transform.parent.name + ": " + string.Join(", ", hand.transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.name + " active=" + r.gameObject.activeInHierarchy + " enabled=" + r.enabled)));
                 hand.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.16f);
                 for (int frame = 0; frame < 4; frame++) yield return null;
-                Require(!torch.grab.isSelected && !torch.IsDocked && !torch.body.isKinematic && torch.body.useGravity, "Normal release failed: selected=" + torch.grab.isSelected + " docked=" + torch.IsDocked + " kinematic=" + torch.body.isKinematic + " gravity=" + torch.body.useGravity + " pose=" + torch.transform.position + " pending=" + torch.ReleasePending + " timeScale=" + Time.timeScale + " fixed=" + Time.fixedTime + " frame=" + Time.frameCount);
+                Require(!torch.grab.isSelected && !torch.body.isKinematic && torch.body.useGravity, "Normal release failed: selected=" + torch.grab.isSelected + " kinematic=" + torch.body.isKinematic + " gravity=" + torch.body.useGravity + " pose=" + torch.transform.position + " pending=" + torch.ReleasePending + " timeScale=" + Time.timeScale + " fixed=" + Time.fixedTime + " frame=" + Time.frameCount);
                 rows.Add("PASS: " + hand.transform.parent.name + " native near grip, glove attach, trigger on/off, free physical release; held recovery blocked");
             }
             var left = hands[0]; var right = hands[1];
@@ -141,62 +153,41 @@ namespace LastSignal.Game.Editor
             Require(right.interactor.IsSelecting(torch.grab) && !left.interactor.IsSelecting(torch.grab), "Native hand-to-hand transfer failed");
             left.interactor.selectInput.QueueManualState(false, 0); Palm(left, new Vector3(1.4f, 1.4f, -2));
             rows.Add("PASS: direct hand-to-hand transfer retains a single held flashlight");
-            // Approach the belt while held, then release; no magnet while still gripping.
-            for (int i = 0; i < 40; i++) { Palm(right, Vector3.Lerp(right.palm.position, belt.transform.position, .18f)); yield return new WaitForFixedUpdate(); }
-            Require(!torch.IsDocked && right.interactor.IsSelecting(torch.grab), "Belt captured held torch");
-            right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.2f);
-            Require(torch.IsDocked && torch.body.isKinematic && torch.transform.parent == belt.dock && torch.grab.colliders.All(c => c.isTrigger), "Release into nonblocking belt capture failed");
-            Require(Vector3.Dot(torch.beam.transform.forward, Vector3.down) > .3f && Vector3.Dot(torch.beam.transform.forward, Vector3.forward) > .5f, "Dock beam not forward/down");
-            right.interactor.selectInput.QueueManualState(true, 1); yield return new WaitForSeconds(.3f);
-            Require(right.interactor.IsSelecting(torch.grab) && !torch.IsDocked && !torch.body.isKinematic && torch.grab.colliders.All(c => !c.isTrigger), "Cannot retrieve solid belt torch");
-            right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.2f);
-            Require(torch.IsDocked, "Cannot redock after retrieval");
-            rows.Add("PASS: release-only wide belt capture, forward/down beam, native retrieval and redock; haptic dispatch configured");
+            right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.25f);
             foreach (var hand in hands) Palm(hand, new Vector3(1.4f, 1.4f, -2));
-            var stable = belt.transform.position; var stableRotation = belt.transform.rotation;
-            origin.Camera.transform.rotation = Quaternion.Euler(65, 35, 0); yield return new WaitForSeconds(.7f);
-            Require(Vector3.Distance(stable, belt.transform.position) < .01f && Quaternion.Angle(stableRotation, belt.transform.rotation) < 1, "Belt chases head pitch/minor yaw");
-            origin.Camera.transform.rotation = Quaternion.Euler(0,135,0); yield return new WaitForSeconds(3f);
-            Require(Mathf.Abs(Mathf.DeltaAngle(belt.transform.eulerAngles.y,135)) < 8, "Belt remains behind after sustained physical torso turn");
-            origin.Camera.transform.position = new Vector3(0, 1.10f, -1); yield return new WaitForSeconds(2.6f);
-            Require(belt.transform.position.y < .72f && belt.transform.position.y >= .5f, "Seated belt height inaccessible");
-            float yawBefore = belt.transform.eulerAngles.y; origin.transform.rotation = Quaternion.Euler(0, 45, 0); yield return null; yield return null;
-            Require(Mathf.Abs(Mathf.DeltaAngle(yawBefore, belt.transform.eulerAngles.y) - 45) < 2, "Belt does not follow rig snap turn");
-            origin.transform.rotation = Quaternion.identity; origin.Camera.transform.SetPositionAndRotation(new Vector3(0, 1.65f, -1), Quaternion.identity); belt.RefreshPose(true);
-            rows.Add("PASS: belt ignores head tilt/small yaw, completes a sustained 135 degree physical turn, adapts to seated height and follows XR Origin turn");
-            // Manual return uses the existing interactable button, then bounds recovery and fallback stand.
-            torch.holster.enabled = false; Require(torch.TryRecover() && !torch.IsDocked, "Start-stand fallback failed");
-            yield return new WaitForSeconds(.15f); Require(Vector3.Distance(torch.transform.position, torch.home.position) < .09f, "Fallback home incorrect");
-            torch.holster.enabled = true;
+            Require(GameObject.Find("Flashlight belt holster") == null, "Holster still in scene");
+            Require(torch.TryRecover(), "Start-stand return failed");
+            yield return new WaitForSeconds(.15f); Require(Vector3.Distance(torch.transform.position, torch.home.position) < .09f, "Home pose incorrect");
             int recovered = torch.RecoveryCount; Palm(right, torch.recoveryButton.transform.position + Vector3.up * .06f);
             origin.Camera.transform.position = new Vector3(-.5f, 1.65f, -.95f); yield return new WaitForSeconds(.1f);
             right.interactor.selectInput.QueueManualState(true, 1); yield return new WaitForSeconds(.16f);
-            Require(torch.RecoveryCount > recovered && torch.IsDocked, "Manual recovery button failed");
+            Require(torch.RecoveryCount > recovered && Vector3.Distance(torch.transform.position, torch.home.position) < .09f, "Manual recovery button failed");
             right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.1f); Palm(right, new Vector3(1.4f, 1.4f, -2));
-            // Undock through the actual hand before forcing the unheld body out of bounds.
+            // Pick up through the actual hand before forcing the unheld body out of bounds.
             Palm(right, torch.grab.attachTransform.position); yield return new WaitForSeconds(.1f);
             right.interactor.selectInput.QueueManualState(true, 1); yield return new WaitForSeconds(.3f);
             Require(right.interactor.IsSelecting(torch.grab), "Pickup before bounds probe failed");
             Palm(right, new Vector3(0, 1.4f, -1)); yield return new WaitForSeconds(.3f);
             right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.15f);
             recovered = torch.RecoveryCount; Place(torch, new Vector3(0, -4, -1), Quaternion.identity); yield return new WaitForSeconds(.65f);
-            Require(torch.RecoveryCount > recovered && torch.IsDocked && UnityEngine.Object.FindObjectsByType<HandheldFlashlight>(FindObjectsSortMode.None).Length == 1, "Bounds recovery duplicates or loses flashlight");
-            rows.Add("PASS: interactable manual return, absent-belt start fallback and automatic out-of-bounds recovery of the same single instance");
-            belt.enabled = false; Require(torch.TryRecover() && !torch.IsDocked, "Free-body setup before floor recovery failed"); belt.enabled = true;
+            Require(torch.RecoveryCount > recovered && Vector3.Distance(torch.transform.position, torch.home.position) < .09f && UnityEngine.Object.FindObjectsByType<HandheldFlashlight>(FindObjectsSortMode.None).Length == 1, "Bounds recovery duplicates or loses flashlight");
+            rows.Add("PASS: interactable manual return to stand, removed holster and automatic out-of-bounds recovery of the same single instance");
+            Require(torch.TryRecover(), "Free-body setup before floor recovery failed");
             recovered = torch.RecoveryCount;
             float oldTimeout = torch.unattendedGroundSeconds; torch.unattendedGroundSeconds = 1;
             Place(torch, new Vector3(1.7f,.11f,-5.5f), Quaternion.identity); torch.body.useGravity = true;
             yield return new WaitForSeconds(5f);
-            Require(torch.RecoveryCount > recovered && torch.IsDocked, "Abandoned floor flashlight not recovered: pos=" + torch.transform.position + " velocity=" + torch.body.linearVelocity + " floor=" + belt.playerRoot.position.y + " head=" + torch.playerHead.position);
+            Require(torch.RecoveryCount > recovered && Vector3.Distance(torch.transform.position, torch.home.position) < .09f, "Abandoned floor flashlight not recovered: pos=" + torch.transform.position + " velocity=" + torch.body.linearVelocity + " head=" + torch.playerHead.position);
             torch.unattendedGroundSeconds = oldTimeout;
             rows.Add("PASS: stationary abandoned floor item auto-recovers (timer shortened to 1 s for test, production 25 s)");
-            // Keep flashlight docked/on and exercise only the affected cabinet and power socket route.
+            // Aim the flashlight outside the cabinet extraction path and exercise only the affected cabinet and power socket route.
             torch.SetOn(true); foreach (var hand in hands) { hand.interactor.gameObject.SetActive(false); }
             var cabinet = UnityEngine.Object.FindFirstObjectByType<PowerSearchCabinet>();
             var correct = GameObject.Find("PWR module - correct").GetComponent<XRGrabInteractable>();
             // Stand outside the extraction path; the player's capsule must not be used as a blocker.
             origin.transform.rotation = Quaternion.Euler(0,-45,0);
-            origin.Camera.transform.SetPositionAndRotation(new Vector3(-1.45f, 1.65f, -3.5f), Quaternion.Euler(0,-45,0)); belt.RefreshPose(true);
+            origin.Camera.transform.SetPositionAndRotation(new Vector3(-1.45f, 1.65f, -3.5f), Quaternion.Euler(0,-45,0));
+            Place(torch, new Vector3(-1.45f, 1.3f, -3.5f), Quaternion.LookRotation(correct.transform.position-new Vector3(-1.45f,1.3f,-3.5f)));
             var handGo = new GameObject("__Flashlight cabinet probe"); var trigger = handGo.AddComponent<SphereCollider>(); trigger.radius = .04f; trigger.isTrigger = true;
             handGo.AddComponent<Rigidbody>().isKinematic = true; handGo.transform.position = cabinet.handle.transform.position;
             var direct = handGo.AddComponent<XRDirectInteractor>(); direct.interactionManager = sound.socket.interactionManager; yield return null;
@@ -211,7 +202,7 @@ namespace LastSignal.Game.Editor
             var from = handGo.transform.position;
             for (int i = 0; i < 90; i++) { handGo.transform.position = Vector3.Lerp(from, new Vector3(-1.45f, 1.1f, -2.65f), i / 89f); yield return new WaitForFixedUpdate(); }
             Require(Vector3.Distance(correct.transform.position, handGo.transform.position) < .4f, "Module extraction blocked: module=" + correct.transform.position + " hand=" + handGo.transform.position + " selected=" + direct.IsSelecting(correct));
-            rows.Add("PASS: cabinet requires handle drag, opens and releases correct module in emergency state with belt light");
+            rows.Add("PASS: cabinet requires handle drag, opens and releases correct module in emergency state with a positioned flashlight (synthetic pose)");
             direct.EndManualInteraction(); yield return null;
             int audioBefore = sound.stationEffects.PlayCount;
             var body = correct.GetComponent<Rigidbody>(); var attach = sound.socket.attachTransform;
@@ -223,13 +214,26 @@ namespace LastSignal.Game.Editor
             yield return new WaitForSeconds(2.1f);
             Require(sequence.Powered && !sequence.Starting && Mathf.Abs(sequence.repair.intensity - 1.8f) < .01f && Mathf.Abs(sequence.upper.intensity - 1.1f) < .01f && !sequence.emergency.enabled, "Startup final light state incorrect");
             Require(sound.stationEffects.PlayCount >= audioBefore + 2 && sound.stationEffects.LastClip == sound.startup.name && !correct.enabled && correct.transform.parent == attach, "Power audio/locked module lost");
-            rows.Add("PASS: socket overlap locks module and solves existing puzzle; staged 1.65 s real-light ramp and original latch/startup sounds");
+            rows.Add("PASS: socket overlap locks module and solves existing puzzle; staged 1.9 s real-light ramp and original latch/startup sounds");
             CaptureReview("Powered");
             handGo.transform.position = cabinet.handle.transform.position; yield return null; direct.StartManualInteraction((IXRSelectInteractable)cabinet.handle);
             for (int i = 0; i < 65; i++) { handGo.transform.position = pivot.TransformPoint(cabinet.hinge.localPosition + Quaternion.Euler(0, 102f * (1 - i / 64f), 0) * radius); yield return new WaitForFixedUpdate(); }
             direct.EndManualInteraction(); yield return new WaitForSeconds(.15f); Require(cabinet.CurrentAngle < 3, "Cabinet no longer closes");
             rows.Add("PASS: cabinet closes after extraction; rendered player-eye emergency/beam/powered comparison captures saved");
             UnityEngine.Object.Destroy(handGo);
+            CaptureLens();
+        }
+        public static void CaptureLens()
+        {
+            var torch = UnityEngine.Object.FindFirstObjectByType<HandheldFlashlight>();
+            bool wasOn = torch.IsOn; var center = torch.beam.transform.position;
+            var eye = center + torch.transform.forward * .38f + torch.transform.up * .05f;
+            try
+            {
+                torch.SetOn(false); Capture("LensOff", eye, center);
+                torch.SetOn(true); Capture("LensOn", eye, center);
+            }
+            finally { torch.SetOn(wasOn); }
         }
         public static void CaptureReview(string prefix)
         {
