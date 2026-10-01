@@ -6,6 +6,11 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
+using UnityEngine.XR.Interaction.Toolkit.Feedback;
 
 namespace LastSignal.Editor
 {
@@ -31,6 +36,18 @@ namespace LastSignal.Editor
             if (origin == null) throw new System.InvalidOperationException("XR Origin is missing");
             BuildHand(origin.transform, "Left Controller", "Left Controller Visual", "XRI Left Interaction", -1, actions, gloveAsset, cloth);
             BuildHand(origin.transform, "Right Controller", "Right Controller Visual", "XRI Right Interaction", 1, actions, gloveAsset, cloth);
+            foreach (var item in Object.FindObjectsByType<XRBaseInteractable>(FindObjectsSortMode.None))
+            {
+                if (!(item is XRGrabInteractable) && !(item is XRSimpleInteractable)) continue;
+                var feedback = item.GetComponent<HandHoverFeedback>() ?? item.gameObject.AddComponent<HandHoverFeedback>();
+                feedback.interactable = item;
+                if (item is XRGrabInteractable grab)
+                {
+                    // Keep the existing authored handle anchor and socket anchor. Dynamic attachment otherwise
+                    // preserves an arbitrary body/ray hit and leaves the handle away from the palm.
+                    grab.useDynamicAttach = false;
+                }
+            }
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
@@ -62,15 +79,15 @@ namespace LastSignal.Editor
             if (controller == null) throw new System.InvalidOperationException(controllerName + " missing");
             var visual = controller.Find(visualName);
             if (visual == null) throw new System.InvalidOperationException(visualName + " missing");
-            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
+            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.enabled = false;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+            }
             var old = controller.Find("Engineer Glove Visual");
             if (old != null) Object.DestroyImmediate(old.gameObject);
             var hand = new GameObject("Engineer Glove Visual").transform;
             hand.SetParent(controller, false);
-            // Grip-pose tracking supplies unrestricted pitch, yaw and roll. This offset places
-            // the virtual palm around the physical Quest controller handle.
-            hand.localPosition = new Vector3(side * .012f, -.018f, .045f);
-            hand.localRotation = Quaternion.Euler(-25f, 0f, 0f);
             var pose = hand.gameObject.AddComponent<EngineerGlovePose>();
             pose.actions = actions;
             pose.interactionMap = map;
@@ -96,6 +113,69 @@ namespace LastSignal.Editor
             pose.ring = Bones(imported.transform, "Bone.004", "Bone.005", "Bone.006", "Bone.007");
             pose.pinky = Bones(imported.transform, "Bone.016", "Bone.017", "Bone.018", "Bone.019");
             pose.thumb = Bones(imported.transform, "Bone.001", "Bone.002", "Bone.003");
+            var wrist = Find(imported.transform, "Bone");
+            float sourceLength = Vector3.Distance(wrist.position, pose.middle[3].position) / .02f;
+            var palm = new GameObject("Palm Grip Anchor").transform;
+            palm.SetParent(hand, false);
+            var alignment = hand.gameObject.AddComponent<ControllerHandAlignment>();
+            alignment.leftHand = side < 0;
+            alignment.model = imported.transform;
+            alignment.wrist = wrist;
+            alignment.palmAnchor = palm;
+            alignment.sourceWristToMiddleTip = sourceLength;
+            alignment.handLength = .195f;
+            alignment.wristOffset = new Vector3(side * .005f, 0, -.075f);
+            // Source +Z is the fingers, -Y the palm, and the right thumb lies toward -X.
+            // Opposite rolls put both palms inward and both thumbs upward in neutral grip pose.
+            alignment.visualEulerOffset = new Vector3(0, 0, -side * 90f);
+            alignment.ApplyCalibration();
+            ConfigureInteraction(controller, origin, pose.grabInteractor, palm);
+        }
+
+        static void ConfigureInteraction(Transform controller, Transform origin, NearFarInteractor interactor, Transform palm)
+        {
+            var near = interactor.GetComponent<SphereInteractionCaster>();
+            var far = interactor.GetComponent<CurveInteractionCaster>();
+            var attach = interactor.GetComponent<InteractionAttachController>();
+            attach.transformToFollow = palm;
+            attach.useManipulationInput = false;
+            attach.useDistanceBasedVelocityScaling = false;
+            attach.useMomentum = false;
+            interactor.farAttachMode = InteractorFarAttachMode.Near;
+            near.castOrigin = palm;
+            near.castRadius = .12f;
+            near.physicsTriggerInteraction = QueryTriggerInteraction.Collide;
+            far.castDistance = 1.15f;
+            far.hitDetectionType = CurveInteractionCaster.HitDetectionType.Raycast;
+            far.enableStabilization = false;
+            far.raycastMask = Physics.DefaultRaycastLayers;
+            // Keep the existing aim pose for pointing and the separate teleport interactor unchanged.
+            var curveVisual = interactor.GetComponentInChildren<CurveVisualController>(true);
+            curveVisual.enabled = false;
+            var line = curveVisual.GetComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.positionCount = 2;
+            line.widthMultiplier = 1f;
+            line.startWidth = .0011f; line.endWidth = .0007f;
+            line.numCapVertices = 2; line.numCornerVertices = 0;
+            line.startColor = new Color(.48f,.7f,.8f,.25f);
+            line.endColor = new Color(.65f,.82f,.9f,.45f);
+            line.enabled = false;
+            var policy = interactor.GetComponent<HandGrabPolicy>() ?? interactor.gameObject.AddComponent<HandGrabPolicy>();
+            policy.interactor = interactor; policy.palm = palm; policy.playerRoot = origin;
+            policy.wrist = palm.parent.GetComponent<ControllerHandAlignment>().wrist;
+            policy.playerHead = origin.GetComponent<Unity.XR.CoreUtils.XROrigin>().Camera.transform;
+            policy.nearCaster = near; policy.farCaster = far; policy.pointer = line;
+            policy.teleportInteractor = controller.Find("Teleport Interactor").GetComponent<XRRayInteractor>();
+            policy.nearDistance = .12f; policy.remoteDistance = 1f; policy.remoteTriggerThreshold = .2f;
+            var haptics = interactor.GetComponent<SimpleHapticFeedback>();
+            haptics.playHoverEntered = true;
+            haptics.hoverEnteredData.amplitude = .08f; haptics.hoverEnteredData.duration = .035f;
+            haptics.playHoverExited = false;
+            haptics.allowHoverHapticsWhileSelecting = false;
+            // Starter Assets is a prefab instance. Persist the component changes as instance overrides.
+            foreach (var component in new Component[] { interactor, near, far, attach, curveVisual, line, haptics })
+                PrefabUtility.RecordPrefabInstancePropertyModifications(component);
         }
 
         static Transform[] Bones(Transform root, params string[] names)

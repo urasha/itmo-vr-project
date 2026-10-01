@@ -50,7 +50,7 @@ namespace LastSignal.Game
 
         void BeginDrag(SelectEnterEventArgs args)
         {
-            hand = (args.interactorObject as Component)?.transform;
+            hand = args.interactorObject?.GetAttachTransform(args.interactableObject);
             if (hand == null) return;
             handAngleAtGrab = AngleFromHinge(hand.position);
             doorAngleAtGrab = CurrentAngle;
