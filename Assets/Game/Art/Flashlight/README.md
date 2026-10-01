@@ -20,5 +20,8 @@ startup timings on `StationPowerSequence`, beam on its Light, and recovery timeo
 Two original deterministic 90 ms PCM switch clips are authored by the generator and played in 3D
 through `StationAudioVoice` (Effects), respecting existing station sound settings.
 World lettering uses matte URP lighting, including the moving spot, instead of an unlit text shader.
+Emergency visibility has been raised for arm's-length navigation and the start stand: ambient
+(.065, .080, .10), existing repair light .25 and directional fill .014, with pre-power reflections still zero.
+No extra light was added. Main powered levels and flashlight settings are unchanged.
 Focused captures and desktop Play evidence are written to `Artifacts/FlashlightRepair`.
 Quest hand tracking/controller fit, black levels, audio perception and GPU cost still need device testing.

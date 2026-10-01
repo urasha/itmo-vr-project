@@ -9,8 +9,9 @@ namespace LastSignal.Game
     {
         public PowerStationPuzzle puzzle;
         public Light repair, upper, inspection, fill, emergency;
-        public float repairEmergency = 0, upperEmergency = 0, inspectionEmergency = 0, fillEmergency = 0, redEmergency = .035f;
-        public Color ambientEmergency = new Color(.001f, .0015f, .002f);
+        public float repairEmergency = .25f, upperEmergency = 0, inspectionEmergency = 0, fillEmergency = .014f, redEmergency = .035f;
+        // Faint silhouettes everywhere; the existing repair fixture makes the start stand usable.
+        public Color ambientEmergency = new Color(.065f, .080f, .10f);
         public Color ambientPowered = new Color(.12f, .145f, .18f);
         public float reflectionPowered = .22f;
         public float repairPowered = 1.8f, upperPowered = 1.1f, inspectionPowered = .65f, fillPowered = .18f;
