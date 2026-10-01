@@ -14,7 +14,6 @@ namespace LastSignal.Game.Editor
     {
         const string FontDir = "Assets/Game/Art/Fonts";
         const string ScenePath = "Assets/Game/Scenes/Prototype.unity";
-        const string InteriorName = "Cabinet interior finish";
         const string Glyphs = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 №:/.,-+()!?";
 
         [MenuItem("Last Signal/Visuals/Apply Russian Lettering and Cabinet Interior")]
@@ -77,50 +76,7 @@ namespace LastSignal.Game.Editor
 
         static void FitCabinetInterior()
         {
-            var cabinet = Required("Power spare cabinet").transform;
-            var old = cabinet.Find(InteriorName);
-            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
-            var root = new GameObject(InteriorName).transform;
-            root.SetParent(cabinet, false);
-            var worn = Mat("PBR Worn Service Panel");
-            var dark = Mat("Dark Painted Metal");
-            var steel = Mat("Exposed Brushed Steel");
-            Box(root, "Interior back sheet", new Vector3(0f, 1.12f, .258f), new Vector3(.76f, 1.03f, .018f), worn);
-            foreach (var x in new[] { -.385f, .385f })
-            {
-                Box(root, "Interior side sheet", new Vector3(x, 1.12f, -.015f), new Vector3(.018f, 1.03f, .52f), dark);
-                Box(root, "Front jamb", new Vector3(x, 1.12f, -.302f), new Vector3(.035f, 1.07f, .032f), steel);
-            }
-            Box(root, "Interior bottom tray", new Vector3(0f, .62f, -.012f), new Vector3(.74f, .018f, .51f), worn);
-            Box(root, "Interior top sheet", new Vector3(0f, 1.605f, -.012f), new Vector3(.74f, .018f, .51f), dark);
-            Box(root, "Cabinet inspection strip", new Vector3(0f, 1.57f, -.24f), new Vector3(.44f, .015f, .014f), Mat("Work Cyan Emissive"));
-            foreach (var y in new[] { .75f, 1.38f })
-                Box(root, "Rear service rail", new Vector3(0f, y, .239f), new Vector3(.61f, .025f, .024f), steel);
-            var hinge = cabinet.Find("Cabinet door hinge");
-            foreach (var name in new[] { "Inner door lining", "Inner door stiffener", "Inner door crossbar", "Cabinet manual access plate" })
-                foreach (var child in hinge.Cast<Transform>().Where(t => t.name == name).ToArray())
-                    UnityEngine.Object.DestroyImmediate(child.gameObject);
-            Box(hinge, "Inner door lining", new Vector3(.45f, 0f, -.033f), new Vector3(.82f, 1.04f, .016f), worn);
-            foreach (var x in new[] { .11f, .79f })
-                Box(hinge, "Inner door stiffener", new Vector3(x, 0f, -.048f), new Vector3(.025f, .91f, .022f), steel);
-            foreach (var y in new[] { -.46f, .46f })
-                Box(hinge, "Inner door crossbar", new Vector3(.45f, y, -.049f), new Vector3(.70f, .025f, .022f), steel);
-            foreach (var x in new[] { -.24f, .24f })
-                Box(root, "Spare sign bracket", new Vector3(x, 1.655f, -.315f), new Vector3(.04f, .10f, .04f), steel);
-            // Keep the original simple collision enclosure while the new sheets supply visible interior faces.
-            foreach (var side in cabinet.Cast<Transform>().Where(t => t.name == "Cabinet side"))
-            {
-                side.GetComponent<BoxCollider>().enabled = true;
-                side.GetComponent<Renderer>().enabled = false;
-            }
-            var back = cabinet.Find("Cabinet back");
-            back.GetComponent<BoxCollider>().enabled = true;
-            back.GetComponent<Renderer>().enabled = false;
-            var lamp = Required("Spare storage inspection light").GetComponent<Light>();
-            lamp.transform.position = cabinet.TransformPoint(new Vector3(0f, 1.42f, -.09f));
-            lamp.range = 1.35f;
-            lamp.intensity = .65f;
-            lamp.shadows = LightShadows.None;
+            CabinetConstructionPass.Rebuild(Required("Power spare cabinet").transform);
         }
 
         static void MountLabels()
@@ -217,11 +173,13 @@ namespace LastSignal.Game.Editor
         static void AddDoorMarking(TMP_FontAsset small)
         {
             var hinge = Required("Cabinet door hinge").transform;
-            var plate = Box(hinge, "Cabinet manual access plate", new Vector3(.45f, .30f, -.068f),
+            var previous = hinge.Find("Cabinet manual access plate");
+            if (previous != null) UnityEngine.Object.DestroyImmediate(previous.gameObject);
+            var plate = Box(hinge, "Cabinet manual access plate", new Vector3(.45f, .30f, -.0215f),
                 new Vector3(.58f, .09f, .012f), Mat("Black Plastic")).transform;
             var marking = new GameObject("Cabinet door access marking");
             marking.transform.SetParent(plate, false);
-            marking.transform.localPosition = new Vector3(0f, 0f, -.009f);
+            marking.transform.localPosition = new Vector3(0f, 0f, -.0068f);
             var tmp = marking.AddComponent<TextMeshPro>();
             Configure(tmp, "РУЧНОЙ ДОСТУП", small, .53f, .055f, false);
         }
