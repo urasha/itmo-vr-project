@@ -40,6 +40,7 @@ namespace LastSignal.Game.Editor
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
             StationLetteringCabinetPass.Apply();
+            if (GameObject.Find("Station structural finish") != null) StructuralFinishPass.Apply();
         }
 
         static string Source(string id, string kind, int resolution) => $"{Models}/{id}/{id}_{kind}_{resolution / 1024}k.jpg";

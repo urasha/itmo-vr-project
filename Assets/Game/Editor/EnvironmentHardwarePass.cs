@@ -53,6 +53,7 @@ namespace LastSignal.Game.Editor
             Batch();
             EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
+            if (GameObject.Find("Station structural finish") != null) StructuralFinishPass.Apply();
         }
 
         static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>(Art + "Materials/" + name + ".mat")
