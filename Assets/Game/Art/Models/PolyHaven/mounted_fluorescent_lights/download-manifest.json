@@ -1,0 +1,54 @@
+{
+  "FBX": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_1k.fbx",
+    "md5": "75a10efd3fe0d067d0c8e6abb2934cf3",
+    "size": 502044,
+    "include": {
+      "textures/mounted_fluorescent_lights_diff_1k.jpg": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_diff_1k.jpg",
+        "md5": "339f4535ee201a3da7a67f63af51a106",
+        "size": 299833
+      },
+      "textures/mounted_fluorescent_lights_emission_1k.png": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_emission_1k.png",
+        "md5": "f24a308ad2f26d45f7201cb6e9749bb0",
+        "size": 370511
+      },
+      "textures/mounted_fluorescent_lights_metal_1k.exr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_metal_1k.exr",
+        "md5": "77814ea4a436a1bba9b8fa45a1bec1bd",
+        "size": 61647
+      },
+      "textures/mounted_fluorescent_lights_nor_gl_1k.exr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_nor_gl_1k.exr",
+        "md5": "bfd8e408973267628cd808a1dc6d7af7",
+        "size": 526144
+      },
+      "textures/mounted_fluorescent_lights_rough_1k.exr": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/exr/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_rough_1k.exr",
+        "md5": "ba12f96824304efe26a2f8f4c869a70b",
+        "size": 784057
+      }
+    }
+  },
+  "Diffuse": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_diff_1k.jpg",
+    "md5": "339f4535ee201a3da7a67f63af51a106",
+    "size": 299833
+  },
+  "nor_gl": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_nor_gl_1k.jpg",
+    "md5": "a8dab38ecb28d219153f5825047f1850",
+    "size": 267596
+  },
+  "arm": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_arm_1k.jpg",
+    "md5": "323b680f62a64d9cabba46c9ef99f49d",
+    "size": 652812
+  },
+  "Emission": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/mounted_fluorescent_lights/mounted_fluorescent_lights_emission_1k.jpg",
+    "md5": "ebf1ba7f8fd5ced02d4e372dc12c013e",
+    "size": 71330
+  }
+}
