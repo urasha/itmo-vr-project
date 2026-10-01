@@ -59,7 +59,7 @@ namespace LastSignal.Game.Editor
                 if(failed||!more)break;
                 yield return next;
             }
-            Directory.CreateDirectory("Artifacts/PowerSearch");File.WriteAllLines("Artifacts/PowerSearch/validation.txt",rows);
+            Directory.CreateDirectory("Artifacts/PowerSearch");File.WriteAllLines("Artifacts/PowerSearch/validation.txt",rows,new System.Text.UTF8Encoding(true));
             Application.runInBackground=SessionState.GetBool("LastSignal.ReviewBackground",false);
             EditorApplication.isPlaying=false;
         }
@@ -74,15 +74,25 @@ namespace LastSignal.Game.Editor
             var hand=handGo.AddComponent<XRDirectInteractor>();hand.interactionManager=s.socket.interactionManager;
             yield return null;
             hand.StartManualInteraction((IXRSelectInteractable)cabinet.handle);
-            yield return new WaitForSeconds(1);hand.EndManualInteraction();
-            if(!cabinet.IsOpen)throw new Exception("Cabinet did not open via XRI handle.");
-            rows.Add("PASS: cabinet opens via XRI handle; door angle="+cabinet.hinge.localEulerAngles.y);
+            yield return new WaitForSeconds(.25f);
+            if(cabinet.CurrentAngle>2f)throw new Exception("Cabinet still opens automatically after selecting its handle.");
+            rows.Add("PASS: selecting the handle alone does not open the door.");
+            var fromHandle=handGo.transform.position;
+            var pivot=cabinet.hinge.parent;
+            var radius=pivot.InverseTransformPoint(fromHandle)-cabinet.hinge.localPosition;
+            for(int i=0;i<65;i++)
+            {
+                handGo.transform.position=pivot.TransformPoint(cabinet.hinge.localPosition+Quaternion.Euler(0,102f*i/64f,0)*radius);
+                yield return new WaitForFixedUpdate();
+            }
+            yield return new WaitForSeconds(.15f);hand.EndManualInteraction();
+            if(cabinet.CurrentAngle<85f||cabinet.CurrentAngle>cabinet.maximumOpenAngle+.5f)throw new Exception("Hand drag did not open the cabinet within hinge limits: "+cabinet.CurrentAngle);
+            rows.Add("PASS: first XR hand drags door open; angle="+cabinet.CurrentAngle);
             handGo.transform.position=correct.transform.position;yield return null;hand.StartManualInteraction((IXRSelectInteractable)correct);
             var from=handGo.transform.position;
-            // Pull out through the open face first, then move around the hinged door.
-            var clearOfDoor=new Vector3(-2.72f,1.1f,-3.7f);
-            for(int i=0;i<65;i++){handGo.transform.position=Vector3.Lerp(from,clearOfDoor,i/64f);yield return new WaitForFixedUpdate();}
-            for(int i=0;i<65;i++){handGo.transform.position=Vector3.Lerp(clearOfDoor,new Vector3(-1.7f,1.1f,-3.7f),i/64f);yield return new WaitForFixedUpdate();}
+            // The rotated cabinet faces +X. Pull the cell through that face, clear of both side walls.
+            var clearOfDoor=new Vector3(-1.45f,1.1f,-2.65f);
+            for(int i=0;i<90;i++){handGo.transform.position=Vector3.Lerp(from,clearOfDoor,i/89f);yield return new WaitForFixedUpdate();}
             rows.Add("Cabinet carry diagnostic: module="+correct.transform.position+" hand="+handGo.transform.position+" selected="+correct.isSelected+" rigidbody="+correct.GetComponent<Rigidbody>().position);
             if(Vector3.Distance(correct.transform.position,handGo.transform.position)>.4f)
             {
@@ -93,8 +103,22 @@ namespace LastSignal.Game.Editor
             }
             rows.Add("PASS: correct module extracted and carried with VelocityTracking, pose="+correct.transform.position);
             hand.EndManualInteraction();yield return new WaitForSeconds(.7f);
-            handGo.transform.position=cabinet.handle.transform.position;yield return null;hand.StartManualInteraction((IXRSelectInteractable)cabinet.handle);yield return new WaitForSeconds(1);hand.EndManualInteraction();
-            if(cabinet.IsOpen)throw new Exception("Cabinet did not close.");rows.Add("PASS: cabinet closes via XRI handle.");
+            var otherGo=new GameObject("__Power search verification other hand");
+            var otherCollider=otherGo.AddComponent<SphereCollider>();otherCollider.radius=.04f;otherCollider.isTrigger=true;
+            otherGo.AddComponent<Rigidbody>().isKinematic=true;
+            otherGo.transform.position=cabinet.handle.transform.position;
+            var other=otherGo.AddComponent<XRDirectInteractor>();other.interactionManager=s.socket.interactionManager;
+            yield return null;other.StartManualInteraction((IXRSelectInteractable)cabinet.handle);
+            radius=pivot.InverseTransformPoint(otherGo.transform.position)-cabinet.hinge.localPosition;
+            for(int i=0;i<65;i++)
+            {
+                otherGo.transform.position=pivot.TransformPoint(cabinet.hinge.localPosition+Quaternion.Euler(0,-102f*i/64f,0)*radius);
+                yield return new WaitForFixedUpdate();
+            }
+            yield return new WaitForSeconds(.15f);other.EndManualInteraction();
+            if(cabinet.CurrentAngle>12f)throw new Exception("Second hand did not close the cabinet: "+cabinet.CurrentAngle);
+            rows.Add("PASS: second XR hand drags door closed; angle="+cabinet.CurrentAngle);
+            UnityEngine.Object.Destroy(otherGo);
             foreach(var wrong in new[]{s.incorrectModule,third})
             {
                 Pose(wrong,s.socket.attachTransform.position,s.socket.attachTransform.rotation);

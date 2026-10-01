@@ -92,7 +92,7 @@ namespace LastSignal
 
         private void OnSocketSelected(SelectEnterEventArgs args)
         {
-            if (solved || args.interactableObject != powerModule)
+            if (solved || !ReferenceEquals(args.interactableObject, powerModule))
                 return;
 
             StartCoroutine(LockPowerModule());

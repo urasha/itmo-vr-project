@@ -59,7 +59,7 @@ namespace LastSignal.Game.Editor
             var strip=Box("Transmitter guidance strip",new Vector3(-2.58f,2.2f,-4.8f),new Vector3(.03f,.05f,1.6f),"Grip Rubber").GetComponent<Renderer>();
             var lampGo=new GameObject("Transmitter restored work light");lampGo.transform.SetParent(root);lampGo.transform.position=new Vector3(-1.8f,2.9f,-4.7f);
             var lamp=lampGo.AddComponent<Light>();lamp.type=LightType.Point;lamp.color=new Color(.5f,.78f,1);lamp.range=3.5f;lamp.intensity=1.4f;lamp.shadows=LightShadows.None;lamp.enabled=false;
-            var guide=root.gameObject.AddComponent<PowerRestorationGuidance>();guide.puzzle=station;guide.transmitterLight=lamp;guide.strip=strip;guide.activeMaterial=Mat("Work Cyan Emissive");guide.message=text;
+            var guide=root.gameObject.AddComponent<PowerRestorationGuidance>();guide.puzzle=station;guide.transmitterLight=lamp;guide.strip=strip;guide.activeMaterial=Mat("Work Cyan Emissive");guide.legacyMessage=text;
             EditorUtility.SetDirty(station);EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());AssetDatabase.SaveAssets();
         }
         static Transform Home(string name,Vector3 p){var t=new GameObject(name).transform;t.SetParent(root);t.position=p;return t;}

@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 
 namespace LastSignal.Game
@@ -9,7 +10,8 @@ namespace LastSignal.Game
         public Light transmitterLight;
         public Renderer strip;
         public Material activeMaterial;
-        public TextMesh message;
+        public TMP_Text message;
+        public TextMesh legacyMessage;
         public bool IsGuiding { get; private set; }
         void OnEnable()
         {
@@ -25,8 +27,10 @@ namespace LastSignal.Game
             IsGuiding = true;
             transmitterLight.enabled = true;
             strip.sharedMaterial = activeMaterial;
-            message.text = "POWER ONLINE\nNEXT: 02 TRANSMITTER";
-            message.color = new Color(.55f, .9f, .86f);
+            const string restored = "ПИТАНИЕ ВОССТАНОВЛЕНО\nДАЛЕЕ: 02 ПЕРЕДАТЧИК";
+            var color = new Color(.55f, .9f, .86f);
+            if (message != null) { message.text = restored; message.color = color; }
+            else if (legacyMessage != null) { legacyMessage.text = restored; legacyMessage.color = color; }
         }
     }
 }

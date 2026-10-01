@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -38,6 +39,7 @@ namespace LastSignal.Game.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
+            StationLetteringCabinetPass.Apply();
         }
 
         static string Source(string id, string kind, int resolution) => $"{Models}/{id}/{id}_{kind}_{resolution / 1024}k.jpg";
@@ -177,6 +179,9 @@ namespace LastSignal.Game.Editor
             {
                 var module = Required(name);
                 var old = module.transform.Find("Imported twin-cell casing");
+                var marking = module.GetComponentsInChildren<Transform>(true)
+                    .FirstOrDefault(child => child.name == "Top marking");
+                if (marking != null && old != null && marking.IsChildOf(old)) marking.SetParent(module.transform, true);
                 if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
                 module.transform.Find("Body").GetComponent<Renderer>().enabled = false;
                 var art = module.transform.Find("Art - Energy Cell");
