@@ -210,7 +210,8 @@ namespace LastSignal.Game.Editor
                 if (so.FindProperty("workLight").objectReferenceValue != work) continue;
                 so.FindProperty("emergencyWorkIntensity").floatValue = 1.05f; so.ApplyModifiedPropertiesWithoutUndo();
             }
-            audit.Add("Existing repair point light: range 3.8 m, emergency intensity 1.05, repaired intensity unchanged; no new lights/shadows");
+            FlashlightSetup.ApplyLighting();
+            audit.Add("Existing repair point light: range 3.8 m; flashlight power sequence, when present, owns emergency/startup intensities; no extra depth-pass lights");
         }
 
         static Mesh Save(string name, Mesh mesh)

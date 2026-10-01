@@ -16,6 +16,7 @@ namespace LastSignal.Game
         [SerializeField] private Material greenMaterial;
         [SerializeField] private float emergencyWorkIntensity = 0.95f;
         [SerializeField] private float repairedWorkIntensity = 1.8f;
+        [SerializeField] private bool sequenceControlsLights;
 
         public void Configure(
             PowerStationPuzzle stationPuzzle, Light redLight, Light normalLight,
@@ -60,9 +61,9 @@ namespace LastSignal.Game
 
         private void ApplyState(bool repaired)
         {
-            if (emergencyLight != null)
+            if (!sequenceControlsLights && emergencyLight != null)
                 emergencyLight.enabled = !repaired;
-            if (workLight != null)
+            if (!sequenceControlsLights && workLight != null)
             {
                 workLight.enabled = true;
                 workLight.intensity = repaired ? repairedWorkIntensity : emergencyWorkIntensity;
