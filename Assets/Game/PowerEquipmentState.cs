@@ -11,13 +11,23 @@ namespace LastSignal.Game
         public PowerStationPuzzle puzzle;
         public XRSocketInteractor socket;
         public TMP_Text screen;
+        public TMP_Text detail;
+        public GameObject warningIcon, successIcon;
         public Light taskLight;
         public float emergencyIntensity = .06f, poweredIntensity = .45f;
         public void Preview(bool powered)
         {
-            screen.text = powered ? "ПИТАНИЕ ВОССТАНОВЛЕНО\nДАЛЕЕ: 02 ПЕРЕДАТЧИК" : "АВАРИЙНАЯ ЦЕПЬ / 12 В\nСБОЙ ПИТАНИЯ\nТРЕБУЕТСЯ PWR-II / 24 В";
-            screen.color = powered ? new Color(.48f, .95f, .67f) : new Color(1, .65f, .19f);
+            Present(powered ? "ПИТАНИЕ ВОССТАНОВЛЕНО" : "СБОЙ ПИТАНИЯ",
+                powered ? "ПЕРЕДАТЧИК ДОСТУПЕН" : "ТРЕБУЕТСЯ МОДУЛЬ PWR-II", powered);
             taskLight.intensity = powered ? poweredIntensity : emergencyIntensity;
+        }
+        void Present(string title, string caption, bool powered)
+        {
+            screen.text = title;
+            screen.color = powered ? new Color(.47f, .78f, .55f) : new Color(.95f, .58f, .14f);
+            if (detail != null) { detail.text = caption; detail.color = screen.color; }
+            if (warningIcon != null) warningIcon.SetActive(!powered);
+            if (successIcon != null) successIcon.SetActive(powered);
         }
         void OnEnable()
         {
@@ -33,7 +43,7 @@ namespace LastSignal.Game
         void Connected(SelectEnterEventArgs args)
         {
             if (!puzzle.IsSolved && puzzle.IsIncorrectModule(args.interactableObject))
-                screen.text = "АВАРИЙНАЯ ЦЕПЬ / 12 В\nНЕПОДХОДЯЩИЙ МОДУЛЬ\nНУЖЕН PWR-II / 24 В";
+                Present("НЕПОДХОДЯЩИЙ МОДУЛЬ", "ТРЕБУЕТСЯ PWR-II", false);
         }
         void Removed(SelectExitEventArgs args) { if (!puzzle.IsSolved) Preview(false); }
     }

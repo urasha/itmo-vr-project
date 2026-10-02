@@ -95,10 +95,11 @@ namespace LastSignal.Game.Editor
             var aux = GameObject.Find("AUX module - incorrect").GetComponent<XRGrabInteractable>();
             var torch = UnityEngine.Object.FindFirstObjectByType<HandheldFlashlight>(); var state = UnityEngine.Object.FindFirstObjectByType<PowerEquipmentState>();
             foreach (var renderer in torch.GetComponentsInChildren<Renderer>()) renderer.enabled = false;
-            Require(!state.puzzle.IsSolved && state.screen.text.Contains("АВАРИЙНАЯ") && state.taskLight.intensity <= .1f, "Emergency equipment is powered as normal");
+            Require(!state.puzzle.IsSolved && state.screen.text == "СБОЙ ПИТАНИЯ" && state.detail.text == "ТРЕБУЕТСЯ МОДУЛЬ PWR-II" && state.warningIcon.activeSelf && !state.successIcon.activeSelf && state.taskLight.intensity <= .1f, "Emergency equipment presentation incorrect");
             torch.transform.SetPositionAndRotation(new Vector3(-.3f, 1.35f, .3f), Quaternion.LookRotation(new Vector3(.2f, -.15f, 1)) ); torch.SetOn(true);
             Capture("01-EmergencyFront", new Vector3(0, 1.55f, -.10f), new Vector3(0, 1.21f, 1.27f));
             Capture("02-EmergencyAngle", new Vector3(1.0f, 1.55f, .1f), new Vector3(.1f, 1.2f, 1.27f));
+            Capture("08-PanelEmergencyClose", new Vector3(0, 1.53f, .55f), new Vector3(0, 1.52f, 1.28f));
             foreach (var hand in hands)
             {
                 var grip = aux.GetComponent<PowerModuleHandle>(); var contact = grip.Contact(hand.interactor);
@@ -133,7 +134,8 @@ namespace LastSignal.Game.Editor
                         for (int u = 0; u <= n; u++) for (int v = 0; v <= n - u; v++)
                         {
                             var p = a + (b - a) * u / n + (c - a) * v / n;
-                            float depth = Mathf.Min(.09f - Mathf.Abs(p.x), .070f - Mathf.Abs(p.y + .007f), .125f - Mathf.Abs(p.z));
+                            var box = aux.GetComponent<BoxCollider>(); var d = p - box.center; var half = box.size / 2;
+                            float depth = Mathf.Min(half.x - Mathf.Abs(d.x), half.y - Mathf.Abs(d.y), half.z - Mathf.Abs(d.z));
                             bodyDepth = Mathf.Max(bodyDepth, depth);
                         }
                     }
@@ -156,6 +158,7 @@ namespace LastSignal.Game.Editor
                 body.position = seat.position; body.rotation = seat.rotation; wrong.transform.SetPositionAndRotation(seat.position, seat.rotation); Physics.SyncTransforms();
                 yield return new WaitForSeconds(.7f);
                 Require(state.socket.IsSelecting(wrong) && !state.puzzle.IsSolved && state.screen.text.Contains("НЕПОДХОДЯЩИЙ"), "Wrong module verdict/display failed: " + wrong.name);
+                Require(state.detail.text == "ТРЕБУЕТСЯ PWR-II" && state.warningIcon.activeSelf && !state.successIcon.activeSelf, "Wrong-module icon/caption incorrect");
                 Require(Vector3.Distance(wrong.transform.position, seat.position) < .03f, "Wrong module seats at handle rather than case origin");
                 Capture("Wrong-" + wrong.name, new Vector3(.3f, 1.35f, .35f), new Vector3(0, 1.13f, 1.27f));
                 yield return Grab(hands[0], wrong); yield return Move(hands[0], wrong, new Vector3(0, 1.23f, .6f), Quaternion.identity); yield return Release(hands[0]);
@@ -174,12 +177,17 @@ namespace LastSignal.Game.Editor
             yield return new WaitForSeconds(3.2f);
             Require(state.puzzle.IsSolved && solved == 1 && correct.transform.parent == state.socket.attachTransform && !correct.enabled, "Correct installation did not lock/restore power once");
             Require(Vector3.Distance(correct.transform.position, state.socket.attachTransform.position) < .002f, "Locked module root is offset from seat");
-            Require(state.screen.text.Contains("ВОССТАНОВЛЕНО") && state.taskLight.intensity > .1f && UnityEngine.Object.FindFirstObjectByType<StationPowerSequence>().Powered, "Powered equipment display/lighting not synchronized");
+            Require(state.screen.text == "ПИТАНИЕ ВОССТАНОВЛЕНО" && state.detail.text == "ПЕРЕДАТЧИК ДОСТУПЕН" && state.successIcon.activeSelf && !state.warningIcon.activeSelf && state.taskLight.intensity > .1f && UnityEngine.Object.FindFirstObjectByType<StationPowerSequence>().Powered, "Powered equipment display/lighting not synchronized");
             yield return Return(hands[0]); Require(solved == 1 && correct.transform.parent == state.socket.attachTransform, "RETURN unlocks/restarts solved puzzle");
             rows.Add("PASS: native correct-module pickup/installation locks once, existing startup restores main lights, ready diagnostics/green lamp, RETURN preserves solved module");
+            torch.SetOn(false);
             Capture("03-PoweredFront", new Vector3(0, 1.55f, -.1f), new Vector3(0, 1.2f, 1.27f));
             Capture("04-PoweredAngle", new Vector3(1.0f, 1.55f, .1f), new Vector3(.1f, 1.2f, 1.27f));
             Capture("06-SeatedReach", new Vector3(.15f, 1.22f, -.10f), new Vector3(0, 1.18f, 1.27f));
+            Capture("07-GeneralClean", new Vector3(.95f, 1.55f, -.65f), new Vector3(0, 1.05f, 1.32f));
+            Capture("09-PanelReadyClose", new Vector3(0, 1.53f, .55f), new Vector3(0, 1.52f, 1.28f));
+            Capture("10-CartModuleClean", new Vector3(.5f, 1.30f, .23f), new Vector3(0, .87f, .87f));
+            Require(state.screen.preferredWidth <= state.screen.rectTransform.sizeDelta.x + .005f && state.detail.preferredWidth <= state.detail.rectTransform.sizeDelta.x + .005f, "Display text exceeds its glass area");
             rows.Add("PASS: front, oblique, close well and seated viewpoints captured in actual emergency/powered states");
         }
     }

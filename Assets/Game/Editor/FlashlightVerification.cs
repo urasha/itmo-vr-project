@@ -100,7 +100,7 @@ namespace LastSignal.Game.Editor
             {
                 var transmitter = t.GetComponentInParent<TransmitterPuzzle>();
                 return transmitter != null && (t == transmitter.screen || t == transmitter.communicationScreen)
-                    || UnityEngine.Object.FindObjectsByType<PowerEquipmentState>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(state => state.screen == t)
+                    || UnityEngine.Object.FindObjectsByType<PowerEquipmentState>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(state => state.screen == t || state.detail == t)
                     || t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering";
             }), "Unlit world lettering remains");
             Require(torch.switchOn != null && torch.switchOff != null && torch.switchVoice != null, "Switch audio missing");

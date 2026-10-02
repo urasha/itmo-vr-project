@@ -11,12 +11,14 @@ namespace LastSignal.Game
         public Renderer strip;
         public Material activeMaterial;
         public TMP_Text message;
+        public PowerEquipmentState powerDisplay;
         public TextMesh legacyMessage;
         public bool IsGuiding { get; private set; }
         bool transmitterReady;
         public void ShowAntennaStage()
         {
             transmitterReady = true;
+            if (powerDisplay != null) return;
             if (message != null) message.text = "ПЕРЕДАТЧИК ГОТОВ\nДАЛЕЕ: 03 АНТЕННА";
             else if (legacyMessage != null) legacyMessage.text = "ПЕРЕДАТЧИК ГОТОВ\nДАЛЕЕ: 03 АНТЕННА";
         }
@@ -36,7 +38,8 @@ namespace LastSignal.Game
             strip.sharedMaterial = activeMaterial;
             const string restored = "ПИТАНИЕ ВОССТАНОВЛЕНО\nДАЛЕЕ: 02 ПЕРЕДАТЧИК";
             var color = new Color(.55f, .9f, .86f);
-            if (message != null) { message.text = restored; message.color = color; }
+            if (powerDisplay != null) { /* Dedicated display owns the power status; route lighting stays here. */ }
+            else if (message != null) { message.text = restored; message.color = color; }
             else if (legacyMessage != null) { legacyMessage.text = restored; legacyMessage.color = color; }
             if (transmitterReady) ShowAntennaStage();
         }
