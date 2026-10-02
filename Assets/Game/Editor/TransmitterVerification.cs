@@ -17,6 +17,7 @@ namespace LastSignal.Game.Editor
     public static class TransmitterVerification
     {
         const string Folder = "Artifacts/Transmitter";
+        public static void VerifyGrips() { SessionState.SetBool("LastSignal.TransmitterGripsOnly", true); Verify(); }
         [MenuItem("Last Signal/Verify Transmitter in Play Mode")]
         public static void Verify()
         {
@@ -133,6 +134,55 @@ namespace LastSignal.Game.Editor
             rows.Add("PASS: three unique tethered plugs, POWER correct, DATA wrongly in RESERVE, burnt OUTPUT empty, free output resting on bench; no diagnostics before power");
             torch.transform.SetPositionAndRotation(new Vector3(-1.20f, 1.18f, -4.65f), Quaternion.LookRotation(puzzle.transform.position - new Vector3(-1.20f, 1.18f, -4.65f))); torch.SetOn(true);
             yield return null; Capture("01-PrePowerTorch", new Vector3(-1.25f, 1.62f, -4.8f), new Vector3(-2.1f, 1.44f, -4.8f));
+            foreach (var hand in hands)
+            {
+                yield return Grab(hand, output, rows);
+                yield return AimHeld(hand, output, new Vector3(-1.65f, 1.35f, -4.8f), puzzle.transform.rotation);
+                var point = output.transform.position;
+                torch.transform.SetPositionAndRotation(point + new Vector3(.45f, .3f, .2f), Quaternion.LookRotation(new Vector3(-.45f, -.3f, -.2f)));
+                yield return null;
+                string side = hand.transform.parent.name;
+                Capture("Grip-" + side, point + new Vector3(.28f, .22f, .20f), point);
+                torch.transform.SetPositionAndRotation(point + new Vector3(.05f, .16f, -.35f), Quaternion.LookRotation(new Vector3(-.05f, -.16f, .35f)));
+                Capture("Grip-side-" + side, point + new Vector3(.05f, .16f, -.35f), point);
+                float penetration = 0; int inside = 0;
+                foreach (var skin in hand.transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var baked = new Mesh(); skin.BakeMesh(baked);
+                    var geometry = new List<string>();
+                    foreach (var vertex in baked.vertices)
+                    {
+                        var p = output.transform.InverseTransformPoint(skin.transform.TransformPoint(vertex));
+                        geometry.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, "v {0:F6} {1:F6} {2:F6}", p.x, p.y, p.z));
+                        if (p.z < -.063f || p.z > .043f) continue;
+                        float radius = p.z > .019f ? .031f : .029f;
+                        float depth = radius - new Vector2(p.x, p.y).magnitude;
+                        if (depth > 0) { inside++; penetration = Mathf.Max(penetration, depth); }
+                    }
+                    var triangles = baked.triangles;
+                    for (int i = 0; i < triangles.Length; i += 3) geometry.Add("f " + triangles[i] + " " + triangles[i + 1] + " " + triangles[i + 2]);
+                    var points = baked.vertices.Select(v => output.transform.InverseTransformPoint(skin.transform.TransformPoint(v))).ToArray();
+                    for (int i = 0; i < triangles.Length; i += 3)
+                    {
+                        var a = points[triangles[i]]; var b = points[triangles[i + 1]]; var c = points[triangles[i + 2]];
+                        int steps = Mathf.Max(2, Mathf.CeilToInt(Mathf.Max((a - b).magnitude, (b - c).magnitude, (c - a).magnitude) / .002f));
+                        for (int u = 0; u <= steps; u++) for (int v = 0; v <= steps - u; v++)
+                        {
+                            var p = a + (b - a) * u / steps + (c - a) * v / steps;
+                            if (p.z < -.063f || p.z > .043f) continue;
+                            float radius = p.z > .019f ? .031f : .029f;
+                            penetration = Mathf.Max(penetration, radius - new Vector2(p.x, p.y).magnitude);
+                        }
+                    }
+                    File.WriteAllLines(Folder + "/grip-" + side + ".txt", geometry);
+                    UnityEngine.Object.Destroy(baked);
+                }
+                Require(penetration <= .001f, "Glove surface penetrates connector beyond 1 mm: " + side);
+                rows.Add("PASS: Grip surface audit " + side + ": 2 mm triangle sampling; vertices inside conservative grip/collar envelope=" + inside + ", maximum radial depth=" + penetration.ToString("F4") + " m");
+                yield return Release(hand); output.Recover(); yield return new WaitForSeconds(.2f);
+            }
+            if (SessionState.GetBool("LastSignal.TransmitterGripsOnly", false)) { SessionState.SetBool("LastSignal.TransmitterGripsOnly", false); yield break; }
+            torch.transform.SetPositionAndRotation(new Vector3(-1.20f, 1.18f, -4.65f), Quaternion.LookRotation(puzzle.transform.position - new Vector3(-1.20f, 1.18f, -4.65f)));
             yield return Connect(hands[0], data, dat, rows);
             yield return Connect(hands[1], output, reserve, rows);
             yield return Button(hands[0], puzzle);
@@ -158,13 +208,20 @@ namespace LastSignal.Game.Editor
             rows.Add("PASS: one plug per port; releasing beside occupied POWER does not displace its cable");
             output.Recover(); yield return new WaitForSeconds(.15f);
             yield return Grab(hands[1], output, rows);
+            var glove = hands[1].transform.parent.GetComponentInChildren<ControllerHandAlignment>().model;
+            var contactInGlove = glove.InverseTransformPoint(output.attachTransform.position);
             yield return AimHeld(hands[1], output, output.cableAnchor.position + Vector3.right * 2f + Vector3.up * .3f, Quaternion.identity);
+            yield return new WaitForEndOfFrame();
+            Require(Vector3.Distance(glove.TransformPoint(contactInGlove), output.attachTransform.position) < .002f, "Rendered glove left the constrained connector at full tether length");
             Require(Vector3.Distance(output.cableAnchor.position, output.cableEnd.position) <= output.cableLength + .025f && output.isSelected, "Held cable length constraint failed");
             Require(!output.Recover(), "Held plug was recalled"); yield return Release(hands[1]);
-            rows.Add("PASS: ordered grab transformer limits held cable length; recovery refuses a held plug");
+            rows.Add("PASS: ordered grab transformer limits held cable length; rendered glove keeps its contact within 2 mm; recovery refuses a held plug");
             output.Recover(); yield return new WaitForSeconds(.15f);
             yield return Grab(hands[1], output, rows);
+            contactInGlove = glove.InverseTransformPoint(output.attachTransform.position);
             yield return AimHeld(hands[1], output, puzzle.transform.position - Vector3.right * .3f, puzzle.transform.rotation);
+            yield return new WaitForEndOfFrame();
+            Require(Vector3.Distance(glove.TransformPoint(contactInGlove), output.attachTransform.position) < .002f, "Rendered glove left the connector at the panel stop");
             Require(puzzle.transform.InverseTransformPoint(output.transform.position).z <= -.13f, "Tracked plug penetrated the service face");
             yield return Release(hands[1]); output.Recover();
             rows.Add("PASS: held plug stops on the accessible side of the rack instead of crossing into its chassis");

@@ -16,8 +16,8 @@ namespace LastSignal.Game
         public TransmitterPort initialPort;
         [Range(.5f, 2f)] public float cableLength = 1.15f;
         public float seatSeconds = .14f;
-        public Vector3 leftGripPosition = new Vector3(-.028f, 0, -.015f);
-        public Vector3 rightGripPosition = new Vector3(.028f, 0, -.015f);
+        public Vector3 leftGripPosition = new Vector3(-.048f, 0, -.015f);
+        public Vector3 rightGripPosition = new Vector3(.048f, 0, -.015f);
         public TransmitterPort Port { get; private set; }
         public bool Seating { get; private set; }
         public int RecoveryCount { get; private set; }

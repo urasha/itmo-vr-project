@@ -17,12 +17,15 @@ namespace LastSignal.Game
         public float flashlightModelYaw = 90f, flashlightWristLift = .065f;
         public Vector3 flashlightFingerCurl = new Vector3(25, 20, 60);
         public Vector3 flashlightThumbCurl = new Vector3(10, 35, 25);
+        public Vector3 plugFingerCurl = new Vector3(55, 55, 40);
+        public Vector3 plugThumbCurl = new Vector3(10, 35, 25);
 
         InputAction gripAction, triggerAction;
         Quaternion[][] rest;
         float grip, trigger, thumbCurl;
         bool holding;
-        bool holdingFlashlight, modelAdjusted;
+        bool holdingFlashlight, holdingPlug, modelAdjusted;
+        TetheredPlug selectedPlug;
         ControllerHandAlignment alignment;
         Vector3 modelRestPosition;
         Quaternion modelRestRotation;
@@ -44,6 +47,7 @@ namespace LastSignal.Game
 
         void OnEnable()
         {
+            Application.onBeforeRender += AlignPlugHand;
             var map = actions != null ? actions.FindActionMap(interactionMap, false) : null;
             gripAction = map?.FindAction("Select Value", false);
             triggerAction = map?.FindAction("Activate Value", false);
@@ -56,22 +60,42 @@ namespace LastSignal.Game
 
         void OnDisable()
         {
+            Application.onBeforeRender -= AlignPlugHand;
             if (grabInteractor != null)
             {
                 grabInteractor.selectEntered.RemoveListener(OnSelected);
                 grabInteractor.selectExited.RemoveListener(OnReleased);
             }
             holding = false;
-            holdingFlashlight = false; RestoreModel();
+            holdingFlashlight = holdingPlug = false; selectedPlug = null; RestoreModel();
         }
 
         void OnSelected(SelectEnterEventArgs args)
         {
             holding = args.interactableObject?.transform.GetComponent<XRGrabInteractable>() != null;
             holdingFlashlight = args.interactableObject?.transform.GetComponent<HandheldFlashlight>() != null;
+            selectedPlug = args.interactableObject?.transform.GetComponent<TetheredPlug>();
+            holdingPlug = selectedPlug != null;
         }
 
-        void OnReleased(SelectExitEventArgs args) { holding = holdingFlashlight = false; RestoreModel(); }
+        void OnReleased(SelectExitEventArgs args) { holding = holdingFlashlight = holdingPlug = false; selectedPlug = null; RestoreModel(); }
+
+        void LateUpdate() => AlignPlugHand();
+
+        [BeforeRenderOrder(200)]
+        void AlignPlugHand()
+        {
+            if (!holdingPlug || selectedPlug == null || alignment == null || alignment.model == null || grabInteractor == null) return;
+            // Follow the actual connector when its tether or the panel stops it. Only the
+            // rendered glove moves; tracking and the near-interaction palm remain unchanged.
+            var model = alignment.model;
+            model.localPosition = modelRestPosition; model.localRotation = modelRestRotation;
+            var handAttach = grabInteractor.GetAttachTransform(selectedPlug);
+            var contact = selectedPlug.attachTransform;
+            var delta = contact.rotation * Quaternion.Inverse(handAttach.rotation);
+            model.SetPositionAndRotation(contact.position + delta * (model.position - handAttach.position), delta * model.rotation);
+            modelAdjusted = true;
+        }
 
         void Update()
         {
@@ -104,6 +128,17 @@ namespace LastSignal.Game
                 return;
             }
             RestoreModel();
+            if (holdingPlug)
+            {
+                // A narrow connector needs a cylindrical grasp, with rigid metacarpals.
+                // Fix the pose while selected so trigger input cannot drive fingers through it.
+                CylindricalCurl(index, rest[0], 1, plugFingerCurl);
+                CylindricalCurl(middle, rest[1], 1, plugFingerCurl);
+                CylindricalCurl(ring, rest[2], 1, plugFingerCurl);
+                CylindricalCurl(pinky, rest[3], 1, plugFingerCurl);
+                CylindricalCurl(thumb, rest[4], 1, plugThumbCurl, true);
+                return;
+            }
             Curl(index, rest[0], trigger, 52f);
             Curl(middle, rest[1], grip, 62f);
             Curl(ring, rest[2], grip, 65f);

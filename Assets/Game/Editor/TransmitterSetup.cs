@@ -150,7 +150,8 @@ namespace LastSignal.Game.Editor
             }
             foreach (float x in new[] { -.60f, .60f })
             {
-                Box(decoration, "Rack mounting angle", new Vector3(x, 0, .49f), new Vector3(.08f, 1.04f, .06f), steel);
+                Box(decoration, "Title mounting tab", new Vector3(x, .47f, -.005f), new Vector3(.065f, .15f, .035f), steel);
+                Box(decoration, "Rack mounting angle", new Vector3(x, 0, .485f), new Vector3(.08f, 1.04f, .08f), steel);
                 foreach (float y in new[] { -.49f, .49f }) Ring(decoration, "Rack bolt", new Vector3(x, y, .449f), .019f, .005f, .02f, steel);
             }
             Box(decoration, "Stage title plate", new Vector3(0, .56f, -.025f), new Vector3(1.42f, .18f, .04f), rubber);
@@ -187,12 +188,12 @@ namespace LastSignal.Game.Editor
             foreach (float dx in new[] { -.093f, .093f }) foreach (float dy in new[] { -.075f, .075f })
                 Ring(decoration, "Port plate bolt", t.localPosition + new Vector3(dx, dy, -.124f), .007f, .002f, .005f, steel);
             port.indicator = Box(t, "Connection indicator", new Vector3(0, .081f, -.128f), new Vector3(.044f, .014f, .009f), off).GetComponent<Renderer>();
-            Label(root, "Port label " + role, new Vector3(x, -.11f, -.117f), TransmitterPuzzle.PortName(role), new Vector2(.275f, .04f), .27f);
+            Label(root, "Port label " + role, new Vector3(x, -.11f, -.092f), TransmitterPuzzle.PortName(role), new Vector2(.275f, .04f), .27f);
             Symbol(decoration, role == TransmitterPortRole.Power ? 0 : role == TransmitterPortRole.Data ? 1 : 2, new Vector3(x - .087f, -.26f, -.129f), .014f, steel);
             if (role == TransmitterPortRole.Output)
             {
                 for (int i = 0; i < 5; i++) Box(decoration, "Burnt port crack", new Vector3(x + .025f + i * .011f, -.25f + i * .009f, -.121f), new Vector3(.017f, .009f, .003f), rubber);
-                Label(root, "Burn warning", new Vector3(x, -.386f, -.119f), "ОБГОРЕЛ", new Vector2(.24f, .03f), .19f, new Color(.70f, .45f, .25f));
+                Label(root, "Burn warning", new Vector3(x, -.386f, -.092f), "ОБГОРЕЛ", new Vector2(.24f, .03f), .19f, new Color(.70f, .45f, .25f));
             }
             return port;
         }
@@ -212,15 +213,17 @@ namespace LastSignal.Game.Editor
         }
         static void Documents()
         {
-            Box(decoration, "Old schematic aluminium holder", new Vector3(.375f, .24f, -.11f), new Vector3(.43f, .28f, .012f), paint);
+            Box(decoration, "Old schematic aluminium holder", new Vector3(.375f, .24f, -.103f), new Vector3(.43f, .28f, .026f), paint);
             Box(decoration, "Old schematic paper", new Vector3(.375f, .24f, -.119f), new Vector3(.40f, .253f, .002f), paper);
             Label(root, "Outdated wiring diagram", new Vector3(.375f, .24f, -.123f), "СХЕМА ЛИНИЙ / РЕВ. 1\n\nПИТАНИЕ → ПИТАНИЕ\nДАННЫЕ → ДАННЫЕ\nВЫХОД → ВЫХОД", new Vector2(.38f, .23f), .185f, new Color(.06f, .065f, .05f));
             Box(decoration, "Maintenance note", new Vector3(.365f, .019f, -.113f), new Vector3(.45f, .134f, .006f), paper);
+            Box(decoration, "Maintenance note backing", new Vector3(.365f, .019f, -.100f), new Vector3(.45f, .134f, .021f), paint);
             Label(root, "Maintenance note lettering", new Vector3(.365f, .02f, -.118f), "Схема старая.\nСмотри диагностику", new Vector2(.43f, .124f), .245f, new Color(.055f, .063f, .044f));
             foreach (float x in new[] { .17f, .55f }) Box(decoration, "Note retaining clip", new Vector3(x, .075f, -.12f), new Vector3(.04f, .022f, .006f), steel);
         }
         static void CheckButton()
         {
+            Box(decoration, "Check switch mounting housing", new Vector3(.02f, -.515f, -.014f), new Vector3(.24f, .089f, .19f), paint);
             var t = Group(root, "Physical CHECK button"); t.localPosition = new Vector3(.02f, -.515f, -.12f);
             Box(t, "Switch raised bezel", Vector3.zero, new Vector3(.24f, .089f, .052f), paint);
             puzzle.buttonCap = Box(t, "Check switch cap", Vector3.back * .032f, new Vector3(.19f, .065f, .03f), rubber).transform;
@@ -248,13 +251,15 @@ namespace LastSignal.Game.Editor
                 var rib = Box(visual, "Axial grip rib", new Vector3(Mathf.Cos(angle) * .025f, Mathf.Sin(angle) * .025f, -.012f), new Vector3(.004f, .007f, .045f), rubber);
                 rib.transform.localRotation = Quaternion.Euler(0, 0, i * 45f);
             }
-            // A rigid riveted flag reads from the approach side and does not collide with fingers.
-            Box(visual, "Plug identification flag", new Vector3(0, -.051f, -.012f), new Vector3(.115f, .044f, .007f), paper);
-            Box(visual, "Flag clip", new Vector3(0, -.026f, -.013f), new Vector3(.012f, .026f, .008f), steel);
-            Symbol(visual, (int)line, new Vector3(-.043f, -.051f, -.017f), .014f, ink);
-            var backLabel = Label(t, "Plug label " + line, new Vector3(.015f, -.051f, -.017f), TransmitterPuzzle.LineName(line), new Vector2(.080f, .040f), .12f, new Color(.05f, .061f, .046f));
-            var frontLabel = Label(t, "Plug label reverse " + line, new Vector3(-.015f, -.051f, -.007f), TransmitterPuzzle.LineName(line), new Vector2(.080f, .040f), .12f, new Color(.05f, .061f, .046f));
-            frontLabel.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            // Low-profile identification plate runs along the underside of the grip.
+            // The previous wide flag crossed the thumb's grasp volume on both hands.
+            var tag = Group(visual, "Grip identification plate");
+            tag.localPosition = new Vector3(0, -.025f, -.012f); tag.localRotation = Quaternion.Euler(-90, 0, 90);
+            Box(tag, "Riveted line identification", Vector3.zero, new Vector3(.08f, .025f, .003f), paper);
+            Symbol(tag, (int)line, new Vector3(-.03f, 0, -.002f), .009f, ink);
+            var lettering = Group(t, "Grip identification lettering");
+            lettering.localPosition = tag.localPosition; lettering.localRotation = tag.localRotation;
+            Label(lettering, "Plug label " + line, new Vector3(.012f, 0, -.002f), TransmitterPuzzle.LineName(line), new Vector2(.052f, .023f), .09f, new Color(.05f, .061f, .046f));
             Batch(visual, line + " connector");
             var rb = t.gameObject.AddComponent<Rigidbody>(); rb.mass = .16f; rb.linearDamping = .7f; rb.angularDamping = 2;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -297,7 +302,8 @@ namespace LastSignal.Game.Editor
             Box(display, "Communications display bezel", Vector3.zero, new Vector3(.55f, .21f, .065f), paint);
             foreach (float x in new[] { -.20f, .20f }) Box(display, "Communications rack standoff", new Vector3(x, 0, .24f), new Vector3(.027f, .027f, .47f), steel);
             Box(display, "Communications glass", Vector3.back * .036f, new Vector3(.51f, .176f, .006f), puzzle.screenOff);
-            Label(display, "Communications title", new Vector3(0, .13f, -.044f), "ПУЛЬТ СВЯЗИ", new Vector2(.56f, .065f), .33f);
+            Box(display, "Communications title plate", new Vector3(0, .127f, 0), new Vector3(.56f, .073f, .02f), paint);
+            Label(display, "Communications title", new Vector3(0, .13f, -.012f), "ПУЛЬТ СВЯЗИ", new Vector2(.54f, .065f), .33f);
             puzzle.communicationScreen = Label(display, "Powered communications display", Vector3.back * .04f, "", new Vector2(.49f, .164f), .21f, new Color(.5f, 1, .7f), true);
             var lights = new List<Light>(); var indicators = new List<Renderer>();
             var placements = new[] { (new Vector3(3.02f, 1.04f, -.25f), Quaternion.Euler(0, 180, 0)), (new Vector3(3.365f, 2.46f, -2.9167f), Quaternion.Euler(0, -90, 0)) };
@@ -336,7 +342,24 @@ namespace LastSignal.Game.Editor
             string path = Folder + "/" + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             mesh.name = name;
             if (old == null) AssetDatabase.CreateAsset(mesh, path);
-            else { EditorUtility.CopySerialized(mesh, old); UnityEngine.Object.DestroyImmediate(mesh); mesh = old; EditorUtility.SetDirty(old); }
+            else
+            {
+                // Use native mesh setters: CopySerialized can leave previously rendered
+                // vertex/index buffers stale even though bounds and CPU arrays changed.
+                old.Clear(); old.indexFormat = mesh.indexFormat;
+                old.vertices = mesh.vertices; old.normals = mesh.normals; old.tangents = mesh.tangents;
+                old.colors32 = mesh.colors32;
+                for (int channel = 0; channel < 8; channel++)
+                {
+                    var coordinates = new List<Vector2>(); mesh.GetUVs(channel, coordinates);
+                    if (coordinates.Count > 0) old.SetUVs(channel, coordinates);
+                }
+                old.subMeshCount = mesh.subMeshCount;
+                for (int submesh = 0; submesh < mesh.subMeshCount; submesh++) old.SetTriangles(mesh.GetTriangles(submesh), submesh);
+                old.bounds = mesh.bounds; old.name = name;
+                UnityEngine.Object.DestroyImmediate(mesh); mesh = old; EditorUtility.SetDirty(old);
+            }
+            mesh.UploadMeshData(false);
             return mesh;
         }
         static void Batch(Transform parent, string name)
@@ -354,19 +377,33 @@ namespace LastSignal.Game.Editor
         {
             var markers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(r => r.name == "Rack blanking plate" || r.name == "Future service bench" || r.name == "Service bench foot").ToArray();
+            // Remove the actual source triangles. Bounds/centroid deletion also punched holes
+            // in the cabinet behind the blanks, whose front shares the same plane.
+            var removed = new HashSet<string>();
+            void Include(Mesh mesh, Matrix4x4 matrix)
+            {
+                var vertices = mesh.vertices; var indices = mesh.triangles;
+                for (int i = 0; i < indices.Length; i += 3)
+                    removed.Add(StructuralFinishPass.TriangleKey(matrix.MultiplyPoint3x4(vertices[indices[i]]),
+                        matrix.MultiplyPoint3x4(vertices[indices[i + 1]]), matrix.MultiplyPoint3x4(vertices[indices[i + 2]])));
+            }
+            foreach (var marker in markers) Include(marker.GetComponent<MeshFilter>().sharedMesh, marker.transform.localToWorldMatrix);
+            // Older scenes retain pre-repair batch backups; match their original bench too.
+            Include(LastSignal.Editor.ServiceBayAtmospherePass.PanelMesh(new Vector3(1, .14f, 1.5f)), Matrix4x4.Translate(new Vector3(-1.9f, .83f, -5.1f)));
+            foreach (float z in new[] { -5.7f, -4.5f })
+                Include(LastSignal.Editor.ServiceBayAtmospherePass.PanelMesh(new Vector3(.75f, .8f, .12f)), Matrix4x4.Translate(new Vector3(-1.9f, .4f, z)));
             foreach (var batch in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.enabled && r.name.StartsWith("Expansion ")))
             {
-                var bounds = markers.Where(r => r.sharedMaterial == batch.sharedMaterial).Select(r => r.bounds).ToArray();
-                if (bounds.Length == 0) continue;
                 var filter = batch.GetComponent<MeshFilter>(); string originalPath = Folder + "/Before transmitter " + batch.name + ".asset";
+                if (!markers.Any(r => r.sharedMaterial == batch.sharedMaterial) && AssetDatabase.LoadAssetAtPath<Mesh>(originalPath) == null) continue;
                 var original = AssetDatabase.LoadAssetAtPath<Mesh>(originalPath);
                 if (original == null || AssetDatabase.GetAssetPath(filter.sharedMesh) != Folder + "/Transmitter filtered " + batch.name + ".asset")
                     original = SaveMesh("Before transmitter " + batch.name, UnityEngine.Object.Instantiate(filter.sharedMesh));
                 var v = original.vertices; var triangles = original.triangles; var keep = new List<int>();
                 for (int i = 0; i < triangles.Length; i += 3)
                 {
-                    var centroid = batch.transform.TransformPoint((v[triangles[i]] + v[triangles[i + 1]] + v[triangles[i + 2]]) / 3);
-                    if (!bounds.Any(b => { b.Expand(.001f); return b.Contains(centroid); })) keep.AddRange(new[] { triangles[i], triangles[i + 1], triangles[i + 2] });
+                    var key = StructuralFinishPass.TriangleKey(batch.transform.TransformPoint(v[triangles[i]]), batch.transform.TransformPoint(v[triangles[i + 1]]), batch.transform.TransformPoint(v[triangles[i + 2]]));
+                    if (!removed.Contains(key)) keep.AddRange(new[] { triangles[i], triangles[i + 1], triangles[i + 2] });
                 }
                 var result = UnityEngine.Object.Instantiate(original); result.triangles = keep.ToArray(); result.RecalculateBounds();
                 filter.sharedMesh = SaveMesh("Transmitter filtered " + batch.name, result);
