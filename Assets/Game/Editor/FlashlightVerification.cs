@@ -96,7 +96,11 @@ namespace LastSignal.Game.Editor
             Require(!torch.Process(sound.socket, torch.grab), "Flashlight may enter power socket");
             rows.Add("PASS: initial real emergency lights, one unshadowed moving spot, two item colliders; power socket rejects torch");
             Require(RenderSettings.ambientLight == sequence.ambientEmergency && RenderSettings.reflectionIntensity == 0, "Emergency ambient/reflection differs from configured state");
-            Require(UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(t=>t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering"), "Unlit world lettering remains");
+            Require(UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(t=>
+            {
+                var transmitter = t.GetComponentInParent<TransmitterPuzzle>();
+                return transmitter != null && (t == transmitter.screen || t == transmitter.communicationScreen) || t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering";
+            }), "Unlit world lettering remains");
             Require(torch.switchOn != null && torch.switchOff != null && torch.switchVoice != null, "Switch audio missing");
             Require(torch.onLens.GetColor("_EmissionColor").maxColorComponent >= 4 && torch.offLens.GetColor("_EmissionColor").maxColorComponent == 0, "Lens emission states incorrect");
             Require(torch.onLens.IsKeywordEnabled("_EMISSION") && !torch.offLens.IsKeywordEnabled("_EMISSION"), "URP disabled lens emission variant");

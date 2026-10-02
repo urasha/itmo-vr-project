@@ -13,6 +13,13 @@ namespace LastSignal.Game
         public TMP_Text message;
         public TextMesh legacyMessage;
         public bool IsGuiding { get; private set; }
+        bool transmitterReady;
+        public void ShowAntennaStage()
+        {
+            transmitterReady = true;
+            if (message != null) message.text = "ПЕРЕДАТЧИК ГОТОВ\nДАЛЕЕ: 03 АНТЕННА";
+            else if (legacyMessage != null) legacyMessage.text = "ПЕРЕДАТЧИК ГОТОВ\nДАЛЕЕ: 03 АНТЕННА";
+        }
         void OnEnable()
         {
             if (puzzle == null) return;
@@ -31,6 +38,7 @@ namespace LastSignal.Game
             var color = new Color(.55f, .9f, .86f);
             if (message != null) { message.text = restored; message.color = color; }
             else if (legacyMessage != null) { legacyMessage.text = restored; legacyMessage.color = color; }
+            if (transmitterReady) ShowAntennaStage();
         }
     }
 }

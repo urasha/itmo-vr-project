@@ -177,6 +177,8 @@ namespace LastSignal.Game.Editor
             foreach (var text in UnityEngine.Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (text.font == null) continue;
+                var transmitter = text.GetComponentInParent<TransmitterPuzzle>();
+                if (transmitter != null && (text == transmitter.screen || text == transmitter.communicationScreen)) continue;
                 text.fontSharedMaterial = LetteringMaterial(text.font); text.ForceMeshUpdate(); EditorUtility.SetDirty(text);
             }
         }

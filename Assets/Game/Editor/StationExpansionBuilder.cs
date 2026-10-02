@@ -49,6 +49,7 @@ namespace LastSignal.Editor
                 stencil.shader=Shader.Find("LastSignal/WorldStencil");stencil.Refresh();EditorUtility.SetDirty(stencil);
             }
             Combine(geometry);
+            LastSignal.Game.Editor.TransmitterSetup.Apply();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
@@ -232,13 +233,11 @@ namespace LastSignal.Editor
             Box("Power cabinet mounting bulkhead",new Vector3(0,.97f,1.50f),new Vector3(1.18f,1.94f,.20f),dark,true);
             foreach(float x in new[]{-.56f,.56f})Box("Power bulkhead foot",new Vector3(x,.08f,1.54f),new Vector3(.18f,.16f,.55f),metal,true);
             Sign(new Vector3(0,1.77f,1.384f),Quaternion.identity,"01  POWER",.75f);
-            // Future transmitter: blank, bolted equipment rack and fixed service bench, no interactables.
+            // Retained transmitter rack. TransmitterSetup authors its service face after batching.
             Box("Transmitter rack plinth",new Vector3(-2.7f,.18f,-4.8f),new Vector3(1.25f,.36f,2.1f),metal,true);
             Box("Transmitter blank cabinet",new Vector3(-2.92f,1.35f,-4.8f),new Vector3(.60f,2.35f,1.9f),dark,true);
-            for(int i=0;i<5;i++)Box("Rack blanking plate",new Vector3(-2.60f,.65f+i*.36f,-4.8f),new Vector3(.04f,.30f,1.65f),i==2?light:dark);
-            Box("Future service bench",new Vector3(-1.9f,.83f,-5.1f),new Vector3(1.0f,.14f,1.5f),floor,true);
-            foreach(float z in new[]{-5.7f,-4.5f})Box("Service bench foot",new Vector3(-1.9f,.4f,z),new Vector3(.75f,.8f,.12f),dark,true);
-            Sign(new Vector3(-2.575f,2.05f,-4.8f),Quaternion.Euler(0,-90,0),"02  TRANSMITTER",1.35f);
+            Box("Future service bench",new Vector3(-2.05f,.83f,-4.8f),new Vector3(.70f,.14f,1.5f),floor,true);
+            foreach(float z in new[]{-5.4f,-4.2f})Box("Service bench foot",new Vector3(-2.05f,.4f,z),new Vector3(.59f,.8f,.12f),dark,true);
             Box("Antenna service pedestal",new Vector3(2.0f,2.98f,-6.8f),new Vector3(1.6f,.96f,.65f),dark,true);
             Box("Antenna covered interface",new Vector3(2,3.49f,-6.8f),new Vector3(1.64f,.08f,.69f),light);
             Sign(new Vector3(2,3.12f,-6.463f),Quaternion.Euler(0,180,0),"03  ANTENNA",1.1f);
