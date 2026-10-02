@@ -50,6 +50,7 @@ namespace LastSignal.Editor
             }
             Combine(geometry);
             LastSignal.Game.Editor.TransmitterSetup.Apply();
+            LastSignal.Game.Editor.PowerAssemblySetup.Apply();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();

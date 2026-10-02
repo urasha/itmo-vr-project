@@ -22,6 +22,7 @@ namespace LastSignal.Game.Editor
         [MenuItem("Last Signal/Models/Apply Industrial Models")]
         public static void Apply()
         {
+            bool industrialPower = GameObject.Find(PowerAssemblySetup.RootName) != null;
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Exit Play Mode first.");
             if (SceneManager.GetActiveScene().path != ScenePath) throw new InvalidOperationException("Open Prototype.unity first.");
             foreach (var item in new[] { ("ammo_box", 2048), ("utility_box_02", 1024), ("tool_cart", 1024), ("power_box_01", 2048) })
@@ -32,14 +33,15 @@ namespace LastSignal.Game.Editor
             if (previous != null) UnityEngine.Object.DestroyImmediate(previous);
             var root = new GameObject(RootName).transform;
             FitWorkbench(root);
-            FitModules();
+            if (!industrialPower) FitModules();
             FitSpareCabinet();
             RestoreRecoveryMarkers();
             FitBreakerBank(root);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
-            StationLetteringCabinetPass.Apply();
+            if (!industrialPower) StationLetteringCabinetPass.Apply();
+            else PowerAssemblySetup.Apply();
             if (GameObject.Find("Station structural finish") != null) StructuralFinishPass.Apply();
         }
 

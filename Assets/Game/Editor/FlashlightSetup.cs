@@ -174,9 +174,11 @@ namespace LastSignal.Game.Editor
         }
         public static void ApplyLettering()
         {
+            var emergencyDisplays = UnityEngine.Object.FindObjectsByType<PowerEquipmentState>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var text in UnityEngine.Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (text.font == null) continue;
+                if (System.Array.Exists(emergencyDisplays, state => state.screen == text)) continue;
                 var transmitter = text.GetComponentInParent<TransmitterPuzzle>();
                 if (transmitter != null && (text == transmitter.screen || text == transmitter.communicationScreen)) continue;
                 text.fontSharedMaterial = LetteringMaterial(text.font); text.ForceMeshUpdate(); EditorUtility.SetDirty(text);

@@ -99,7 +99,9 @@ namespace LastSignal.Game.Editor
             Require(UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(t=>
             {
                 var transmitter = t.GetComponentInParent<TransmitterPuzzle>();
-                return transmitter != null && (t == transmitter.screen || t == transmitter.communicationScreen) || t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering";
+                return transmitter != null && (t == transmitter.screen || t == transmitter.communicationScreen)
+                    || UnityEngine.Object.FindObjectsByType<PowerEquipmentState>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(state => state.screen == t)
+                    || t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering";
             }), "Unlit world lettering remains");
             Require(torch.switchOn != null && torch.switchOff != null && torch.switchVoice != null, "Switch audio missing");
             Require(torch.onLens.GetColor("_EmissionColor").maxColorComponent >= 4 && torch.offLens.GetColor("_EmissionColor").maxColorComponent == 0, "Lens emission states incorrect");

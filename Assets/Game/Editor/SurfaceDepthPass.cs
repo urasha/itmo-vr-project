@@ -179,6 +179,7 @@ namespace LastSignal.Game.Editor
 
         static void ElectricalPanel()
         {
+            if (GameObject.Find(PowerAssemblySetup.RootName) != null) return;
             var art = GameObject.Find("Art - Electrical Cabinet").transform;
             var names = new HashSet<string> { "Cabinet rear shell", "Electrical side face", "Left bank cooling slit", "Socket clamp", "Socket bezel" };
             var replaced = art.GetComponentsInChildren<MeshRenderer>().Where(r => names.Contains(r.name)).ToList();

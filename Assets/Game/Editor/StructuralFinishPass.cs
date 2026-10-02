@@ -54,6 +54,7 @@ namespace LastSignal.Game.Editor
             File.WriteAllLines("Artifacts/StructuralFinish/apply.txt", audit);
             Debug.Log("[Last Signal] Structural finish saved. " + string.Join("; ", audit));
             if (GameObject.Find("Station surface depth") != null) SurfaceDepthPass.Apply();
+            if (GameObject.Find(PowerAssemblySetup.RootName) != null) PowerAssemblySetup.Apply();
         }
 
         static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/Materials/" + name + ".mat")
@@ -167,6 +168,7 @@ namespace LastSignal.Game.Editor
 
         static void Workbench()
         {
+            if (GameObject.Find(PowerAssemblySetup.RootName) != null) return;
             var console = GameObject.Find("Repair Console Art");
             // These batches contain the old full-size console, including the supposedly disabled fascia.
             // All of this group is decorative; the table, socket and return button are elsewhere.

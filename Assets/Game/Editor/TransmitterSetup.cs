@@ -95,7 +95,7 @@ namespace LastSignal.Game.Editor
             MeshObject(parent, name, p, LastSignal.Editor.ServiceBayAtmospherePass.PanelMesh(size), mat);
         static GameObject Ring(Transform parent, string name, Vector3 p, float outside, float inside, float depth, Material mat) =>
             MeshObject(parent, name, p, RingMesh(outside, inside, depth), mat);
-        static Mesh RingMesh(float outside, float inside, float depth)
+        internal static Mesh RingMesh(float outside, float inside, float depth)
         {
             string name = "Ring " + outside.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + " " + inside.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + " " + depth.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
             var found = AssetDatabase.LoadAssetAtPath<Mesh>(Folder + "/" + name + ".asset"); if (found != null) return found;
@@ -337,9 +337,9 @@ namespace LastSignal.Game.Editor
             }
             puzzle.antennaRouteLights = lights.ToArray(); puzzle.routeIndicators = indicators.ToArray(); puzzle.routeReady = green;
         }
-        static Mesh SaveMesh(string name, Mesh mesh)
+        internal static Mesh SaveMesh(string name, Mesh mesh, string folder = Folder)
         {
-            string path = Folder + "/" + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            string path = folder + "/" + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             mesh.name = name;
             if (old == null) AssetDatabase.CreateAsset(mesh, path);
             else
