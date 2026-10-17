@@ -51,6 +51,7 @@ namespace LastSignal.Editor
             Combine(geometry);
             LastSignal.Game.Editor.TransmitterSetup.Apply();
             LastSignal.Game.Editor.PowerAssemblySetup.Apply();
+            LastSignal.Game.Editor.AntennaSetup.Apply();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
@@ -239,9 +240,7 @@ namespace LastSignal.Editor
             Box("Transmitter blank cabinet",new Vector3(-2.92f,1.35f,-4.8f),new Vector3(.60f,2.35f,1.9f),dark,true);
             Box("Future service bench",new Vector3(-2.05f,.83f,-4.8f),new Vector3(.70f,.14f,1.5f),floor,true);
             foreach(float z in new[]{-5.4f,-4.2f})Box("Service bench foot",new Vector3(-2.05f,.4f,z),new Vector3(.59f,.8f,.12f),dark,true);
-            Box("Antenna service pedestal",new Vector3(2.0f,2.98f,-6.8f),new Vector3(1.6f,.96f,.65f),dark,true);
-            Box("Antenna covered interface",new Vector3(2,3.49f,-6.8f),new Vector3(1.64f,.08f,.69f),light);
-            Sign(new Vector3(2,3.12f,-6.463f),Quaternion.Euler(0,180,0),"03  ANTENNA",1.1f);
+            // AntennaSetup authors the complete mechanism at this existing upper-deck position.
             // Rear wall access hatch and uninterrupted open central exploration aisle.
             Box("Sealed pressure door",new Vector3(-1,1.35f,-7.40f),new Vector3(1.65f,2.7f,.10f),metal);
             Box("Door seam",new Vector3(-1,1.35f,-7.335f),new Vector3(.045f,2.6f,.04f),rubber);

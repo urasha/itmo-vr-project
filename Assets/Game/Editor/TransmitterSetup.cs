@@ -46,6 +46,8 @@ namespace LastSignal.Game.Editor
             decoration = Group(root, "Panel static fittings");
             puzzle = root.gameObject.AddComponent<TransmitterPuzzle>();
             puzzle.power = UnityEngine.Object.FindFirstObjectByType<PowerStationPuzzle>();
+            puzzle.antenna = UnityEngine.Object.FindFirstObjectByType<AntennaPuzzle>();
+            if (puzzle.antenna != null) { puzzle.antenna.transmitter = puzzle; EditorUtility.SetDirty(puzzle.antenna); }
             puzzle.guidance = UnityEngine.Object.FindFirstObjectByType<PowerRestorationGuidance>();
             Frame(); Display();
             puzzle.ports = new TransmitterPort[4];

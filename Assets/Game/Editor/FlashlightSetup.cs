@@ -179,6 +179,8 @@ namespace LastSignal.Game.Editor
             {
                 if (text.font == null) continue;
                 if (System.Array.Exists(emergencyDisplays, state => state.screen == text || state.detail == text)) continue;
+                var antenna = text.GetComponentInParent<AntennaPuzzle>();
+                if (antenna != null && (text == antenna.status || text == antenna.readings)) continue;
                 var transmitter = text.GetComponentInParent<TransmitterPuzzle>();
                 if (transmitter != null && (text == transmitter.screen || text == transmitter.communicationScreen)) continue;
                 text.fontSharedMaterial = LetteringMaterial(text.font); text.ForceMeshUpdate(); EditorUtility.SetDirty(text);

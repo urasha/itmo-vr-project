@@ -99,7 +99,9 @@ namespace LastSignal.Game.Editor
             Require(UnityEngine.Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include, FindObjectsSortMode.None).All(t=>
             {
                 var transmitter = t.GetComponentInParent<TransmitterPuzzle>();
+                var antenna = t.GetComponentInParent<AntennaPuzzle>();
                 return transmitter != null && (t == transmitter.screen || t == transmitter.communicationScreen)
+                    || antenna != null && (t == antenna.status || t == antenna.readings)
                     || UnityEngine.Object.FindObjectsByType<PowerEquipmentState>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(state => state.screen == t || state.detail == t)
                     || t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering";
             }), "Unlit world lettering remains");

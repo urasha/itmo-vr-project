@@ -28,6 +28,7 @@ namespace LastSignal.Game
         public Renderer[] routeIndicators;
         public Material routeReady;
         public PowerRestorationGuidance guidance;
+        public AntennaPuzzle antenna;
         [Range(.05f, .4f)] public float connectionHaptic = .18f;
         public float hapticSeconds = .055f;
         public bool HasPower => power != null && power.IsSolved;
@@ -42,6 +43,7 @@ namespace LastSignal.Game
         void OnEnable()
         {
             if (power != null) power.Solved += Powered;
+            if (antenna != null) antenna.Solved += Refresh;
             if (checkButton != null) checkButton.selectEntered.AddListener(Pressed);
         }
         void Start()
@@ -52,6 +54,7 @@ namespace LastSignal.Game
         void OnDisable()
         {
             if (power != null) power.Solved -= Powered;
+            if (antenna != null) antenna.Solved -= Refresh;
             if (checkButton != null) checkButton.selectEntered.RemoveListener(Pressed);
             StopAllCoroutines(); buttonBusy = false;
         }
@@ -124,11 +127,12 @@ namespace LastSignal.Game
             if (communicationScreen != null)
             {
                 communicationScreen.enabled = IsSolved;
-                communicationScreen.text = "ПУЛЬТ СВЯЗИ АКТИВЕН\nАНТЕННА НЕ НАВЕДЕНА\nНАСТРОЙКА: ВЕРХНЯЯ ПЛОЩАДКА";
+                communicationScreen.text = antenna != null && antenna.IsSolved ?
+                    "КАНАЛ ГОТОВ\nДАЛЕЕ: СИГНАЛ БЕДСТВИЯ" : "ПУЛЬТ СВЯЗИ АКТИВЕН\nАНТЕННА НЕ НАВЕДЕНА\nНАСТРОЙКА: ВЕРХНЯЯ ПЛОЩАДКА";
             }
             if (!HasPower) return;
             screen.fontSize = IsSolved ? .30f : .215f;
-            if (IsSolved) { screen.text = "ПЕРЕДАТЧИК ГОТОВ.\nАНТЕННА НЕ НАВЕДЕНА\n\nПульт связи включён.\nПродолжайте на верхней площадке."; return; }
+            if (IsSolved) { screen.text = antenna != null && antenna.IsSolved ? "ПЕРЕДАТЧИК ГОТОВ\nКАНАЛ ГОТОВ\n\nДалее: пульт связи." : "ПЕРЕДАТЧИК ГОТОВ.\nАНТЕННА НЕ НАВЕДЕНА\n\nПульт связи включён.\nПродолжайте на верхней площадке."; return; }
             var text = new StringBuilder("ДИАГНОСТИКА ЛИНИЙ\n");
             foreach (var port in ports)
                 text.Append(PortName(port.role)).Append(": ").Append(port.Damaged ? "ОБГОРЕЛ / НЕ РАБОТАЕТ" :

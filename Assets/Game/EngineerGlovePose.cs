@@ -27,6 +27,7 @@ namespace LastSignal.Game
         bool holdingFlashlight, holdingPlug, modelAdjusted;
         TetheredPlug selectedPlug;
         PowerModuleHandle selectedModuleHandle;
+        StationRotaryControl selectedMechanism;
         XRGrabInteractable selectedContactItem;
         ControllerHandAlignment alignment;
         Vector3 modelRestPosition;
@@ -69,7 +70,7 @@ namespace LastSignal.Game
                 grabInteractor.selectExited.RemoveListener(OnReleased);
             }
             holding = false;
-            holdingFlashlight = holdingPlug = false; selectedPlug = null; selectedModuleHandle = null; selectedContactItem = null; RestoreModel();
+            holdingFlashlight = holdingPlug = false; selectedPlug = null; selectedModuleHandle = null; selectedMechanism = null; selectedContactItem = null; RestoreModel();
         }
 
         void OnSelected(SelectEnterEventArgs args)
@@ -79,23 +80,26 @@ namespace LastSignal.Game
             selectedPlug = args.interactableObject?.transform.GetComponent<TetheredPlug>();
             holdingPlug = selectedPlug != null;
             selectedModuleHandle = args.interactableObject?.transform.GetComponent<PowerModuleHandle>();
+            selectedMechanism = args.interactableObject?.transform.GetComponent<StationRotaryControl>();
+            holding |= selectedMechanism != null;
             selectedContactItem = holdingPlug || selectedModuleHandle != null ? args.interactableObject.transform.GetComponent<XRGrabInteractable>() : null;
         }
 
-        void OnReleased(SelectExitEventArgs args) { holding = holdingFlashlight = holdingPlug = false; selectedPlug = null; selectedModuleHandle = null; selectedContactItem = null; RestoreModel(); }
+        void OnReleased(SelectExitEventArgs args) { holding = holdingFlashlight = holdingPlug = false; selectedPlug = null; selectedModuleHandle = null; selectedMechanism = null; selectedContactItem = null; RestoreModel(); }
 
         void LateUpdate() => AlignPlugHand();
 
         [BeforeRenderOrder(200)]
         void AlignPlugHand()
         {
-            if (selectedContactItem == null || alignment == null || alignment.model == null || grabInteractor == null) return;
+            if ((selectedContactItem == null && selectedMechanism == null) || alignment == null || alignment.model == null || grabInteractor == null) return;
             // Follow the actual connector when its tether or the panel stops it. Only the
             // rendered glove moves; tracking and the near-interaction palm remain unchanged.
             var model = alignment.model;
             model.localPosition = modelRestPosition; model.localRotation = modelRestRotation;
-            var handAttach = grabInteractor.GetAttachTransform(selectedContactItem);
-            var contact = selectedModuleHandle != null ? selectedModuleHandle.Contact(grabInteractor) : selectedPlug.attachTransform;
+            var handAttach = grabInteractor.GetAttachTransform(selectedMechanism != null ? (IXRInteractable)selectedMechanism : selectedContactItem);
+            var contact = selectedMechanism != null ? selectedMechanism.Contact(grabInteractor) : selectedModuleHandle != null ? selectedModuleHandle.Contact(grabInteractor) : selectedPlug.attachTransform;
+            if (contact == null) return;
             var delta = contact.rotation * Quaternion.Inverse(handAttach.rotation);
             model.SetPositionAndRotation(contact.position + delta * (model.position - handAttach.position), delta * model.rotation);
             modelAdjusted = true;
@@ -132,7 +136,7 @@ namespace LastSignal.Game
                 return;
             }
             RestoreModel();
-            if (holdingPlug || selectedModuleHandle != null)
+            if (holdingPlug || selectedModuleHandle != null || selectedMechanism != null)
             {
                 // A narrow connector needs a cylindrical grasp, with rigid metacarpals.
                 // Fix the pose while selected so trigger input cannot drive fingers through it.
