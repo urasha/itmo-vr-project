@@ -101,8 +101,10 @@ namespace LastSignal.Game.Editor
             {
                 var transmitter = t.GetComponentInParent<TransmitterPuzzle>();
                 var antenna = t.GetComponentInParent<AntennaPuzzle>();
+                var signal = t.GetComponentInParent<SignalTransmission>();
                 return transmitter != null && (t == transmitter.screen || t == transmitter.communicationScreen)
                     || antenna != null && (t == antenna.status || t == antenna.readings)
+                    || signal != null && (t == signal.status || t == signal.detail || t == signal.message)
                     || UnityEngine.Object.FindObjectsByType<PowerEquipmentState>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(state => state.screen == t || state.detail == t)
                     || t.fontSharedMaterial.shader.name == "LastSignal/Lit SDF Lettering";
             }), "Unlit world lettering remains");

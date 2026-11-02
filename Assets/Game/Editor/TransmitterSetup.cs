@@ -64,9 +64,10 @@ namespace LastSignal.Game.Editor
                 // Runtime Start owns occupancy, so scene serialization never stores transient puzzle progress.
                 rb.isKinematic = plug.initialPort != null; rb.useGravity = plug.initialPort == null;
             }
-            Audio(); CommunicationAndRoute(); Batch(decoration, "Panel fittings");
-            puzzle.screen.enabled = false; puzzle.communicationScreen.enabled = false;
+            Audio(); RouteMarkers(); Batch(decoration, "Panel fittings");
+            puzzle.screen.enabled = false;
             puzzle.displaySurface.sharedMaterial = puzzle.screenOff;
+            SignalTransmissionSetup.Apply(false);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
         }
@@ -298,15 +299,8 @@ namespace LastSignal.Game.Editor
             puzzle.warningClick = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Audio/Clips/Socket_Reject.wav");
             puzzle.startup = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Audio/Clips/Power_Start.wav");
         }
-        static void CommunicationAndRoute()
+        static void RouteMarkers()
         {
-            var display = Group(root, "Communications panel"); display.localPosition = new Vector3(.42f, .77f, .07f);
-            Box(display, "Communications display bezel", Vector3.zero, new Vector3(.55f, .21f, .065f), paint);
-            foreach (float x in new[] { -.20f, .20f }) Box(display, "Communications rack standoff", new Vector3(x, 0, .24f), new Vector3(.027f, .027f, .47f), steel);
-            Box(display, "Communications glass", Vector3.back * .036f, new Vector3(.51f, .176f, .006f), puzzle.screenOff);
-            Box(display, "Communications title plate", new Vector3(0, .127f, 0), new Vector3(.56f, .073f, .02f), paint);
-            Label(display, "Communications title", new Vector3(0, .13f, -.012f), "ПУЛЬТ СВЯЗИ", new Vector2(.54f, .065f), .33f);
-            puzzle.communicationScreen = Label(display, "Powered communications display", Vector3.back * .04f, "", new Vector2(.49f, .164f), .21f, new Color(.5f, 1, .7f), true);
             var lights = new List<Light>(); var indicators = new List<Renderer>();
             var placements = new[] { (new Vector3(3.02f, 1.04f, -.25f), Quaternion.Euler(0, 180, 0)), (new Vector3(3.365f, 2.46f, -2.9167f), Quaternion.Euler(0, -90, 0)) };
             for (int i = 0; i < placements.Length; i++)

@@ -29,6 +29,7 @@ namespace LastSignal.Game
         public Material routeReady;
         public PowerRestorationGuidance guidance;
         public AntennaPuzzle antenna;
+        public SignalTransmission signal;
         [Range(.05f, .4f)] public float connectionHaptic = .18f;
         public float hapticSeconds = .055f;
         public bool HasPower => power != null && power.IsSolved;
@@ -124,7 +125,8 @@ namespace LastSignal.Game
             foreach (var port in ports) port.Refresh(HasPower);
             screen.enabled = HasPower;
             displaySurface.sharedMaterial = HasPower ? screenOn : screenOff;
-            if (communicationScreen != null)
+            if (signal != null) signal.RefreshDisplay();
+            else if (communicationScreen != null)
             {
                 communicationScreen.enabled = IsSolved;
                 communicationScreen.text = antenna != null && antenna.IsSolved ?

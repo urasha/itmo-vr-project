@@ -183,6 +183,8 @@ namespace LastSignal.Game.Editor
                 if (antenna != null && (text == antenna.status || text == antenna.readings)) continue;
                 var transmitter = text.GetComponentInParent<TransmitterPuzzle>();
                 if (transmitter != null && (text == transmitter.screen || text == transmitter.communicationScreen)) continue;
+                var signal = text.GetComponentInParent<SignalTransmission>();
+                if (signal != null && (text == signal.status || text == signal.detail || text == signal.message)) continue;
                 text.fontSharedMaterial = LetteringMaterial(text.font); text.ForceMeshUpdate(); EditorUtility.SetDirty(text);
             }
         }
