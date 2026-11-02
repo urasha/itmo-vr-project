@@ -19,39 +19,63 @@ namespace LastSignal.Editor
         const string Base = "Assets/Game/Art/Hands";
         const string ScenePath = "Assets/Game/Scenes/Prototype.unity";
         const string InputPath = "Assets/Samples/XR Interaction Toolkit/3.3.2/Starter Assets/XRI Default Input Actions.inputactions";
-        const string GlovePath = Base + "/Source/Lowpoly_Hand.fbx";
+        const string Valve = Base + "/Valve";
 
         [MenuItem("Last Signal/Build Engineer Gloves")]
         public static void Build()
         {
             Directory.CreateDirectory(Base + "/Materials");
-            var cloth = Material("Glove graphite fabric", new Color(.09f,.12f,.15f), .05f, .38f);
-            var gloveAsset = AssetDatabase.LoadAssetAtPath<GameObject>(GlovePath);
-            if (gloveAsset == null) throw new System.InvalidOperationException("Imported glove FBX missing: " + GlovePath);
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new System.InvalidOperationException("Build gloves in Edit Mode.");
+            ConfigureImports();
+            var cloth = TexturedMaterial();
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
             if (actions == null) throw new System.InvalidOperationException("XRI input actions not found: " + InputPath);
             if (SceneManager.GetActiveScene().path != ScenePath)
                 EditorSceneManager.OpenScene(ScenePath);
             var origin = Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>();
             if (origin == null) throw new System.InvalidOperationException("XR Origin is missing");
-            BuildHand(origin.transform, "Left Controller", "Left Controller Visual", "XRI Left Interaction", -1, actions, gloveAsset, cloth);
-            BuildHand(origin.transform, "Right Controller", "Right Controller Visual", "XRI Right Interaction", 1, actions, gloveAsset, cloth);
-            foreach (var item in Object.FindObjectsByType<XRBaseInteractable>(FindObjectsSortMode.None))
-            {
-                if (!(item is XRGrabInteractable) && !(item is XRSimpleInteractable)) continue;
-                var feedback = item.GetComponent<HandHoverFeedback>() ?? item.gameObject.AddComponent<HandHoverFeedback>();
-                feedback.interactable = item;
-                if (item is XRGrabInteractable grab)
-                {
-                    // Keep the existing authored handle anchor and socket anchor. Dynamic attachment otherwise
-                    // preserves an arbitrary body/ray hit and leaves the handle away from the palm.
-                    grab.useDynamicAttach = false;
-                }
-            }
+            BuildHand(origin.transform, "Left Controller", "Left Controller Visual", "XRI Left Interaction", -1, actions, LoadGlove("left"), cloth);
+            BuildHand(origin.transform, "Right Controller", "Right Controller Visual", "XRI Right Interaction", 1, actions, LoadGlove("right"), cloth);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();
             Debug.Log("Engineer gloves built on both tracked controllers. Input, interactors, rays and haptics retained.");
+        }
+
+        static GameObject LoadGlove(string side) => AssetDatabase.LoadAssetAtPath<GameObject>(Valve + "/Source/vr_glove_" + side + "_model_slim.fbx")
+            ?? throw new System.InvalidOperationException("Valve glove model missing: " + side);
+
+        static void ConfigureImports()
+        {
+            foreach (var side in new[] { "left", "right" })
+            {
+                var importer = (ModelImporter)AssetImporter.GetAtPath(Valve + "/Source/vr_glove_" + side + "_model_slim.fbx");
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.importAnimation = false; importer.importCameras = false; importer.importLights = false;
+                importer.isReadable = false; importer.SaveAndReimport();
+            }
+            foreach (var name in new[] { "vr_glove_color.jpg", "vr_glove_normal.png" })
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(Valve + "/Textures/" + name);
+                bool normal = name.Contains("normal");
+                importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                importer.sRGBTexture = !normal; importer.mipmapEnabled = true; importer.isReadable = false;
+                importer.maxTextureSize = 1024; importer.filterMode = FilterMode.Trilinear; importer.anisoLevel = 2;
+                importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                var android = importer.GetPlatformTextureSettings("Android");
+                android.overridden = true; android.maxTextureSize = 1024;
+                android.format = normal ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
+                importer.SetPlatformTextureSettings(android); importer.SaveAndReimport();
+            }
+        }
+
+        static Material TexturedMaterial()
+        {
+            var material = Material("Valve textile and leather glove", Color.white, .03f, .24f);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Valve + "/Textures/vr_glove_color.jpg"));
+            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Valve + "/Textures/vr_glove_normal.png"));
+            material.SetFloat("_BumpScale", .7f); material.EnableKeyword("_NORMALMAP");
+            material.SetFloat("_Cull", 2); EditorUtility.SetDirty(material); return material;
         }
 
         static Material Material(string name, Color color, float metallic, float smoothness)
@@ -84,11 +108,13 @@ namespace LastSignal.Editor
                 renderer.enabled = false;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
             }
-            var old = controller.Find("Engineer Glove Visual");
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            var hand = new GameObject("Engineer Glove Visual").transform;
-            hand.SetParent(controller, false);
-            var pose = hand.gameObject.AddComponent<EngineerGlovePose>();
+            // Keep the authored palm anchor, pose component, input and all interactor references.
+            var hand = controller.Find("Engineer Glove Visual");
+            bool newHand = hand == null;
+            if (newHand) { hand = new GameObject("Engineer Glove Visual").transform; hand.SetParent(controller, false); }
+            var pose = hand.GetComponent<EngineerGlovePose>() ?? hand.gameObject.AddComponent<EngineerGlovePose>();
+            var existingAlignment = hand.GetComponent<ControllerHandAlignment>();
+            if (existingAlignment != null && existingAlignment.model != null) Object.DestroyImmediate(existingAlignment.model.gameObject);
             pose.actions = actions;
             pose.interactionMap = map;
             pose.grabInteractor = controller.GetComponentInChildren<NearFarInteractor>(true);
@@ -96,9 +122,7 @@ namespace LastSignal.Editor
 
             var imported = Object.Instantiate(gloveAsset, hand, false);
             imported.name = side < 0 ? "Imported Glove - Left" : "Imported Glove - Right";
-            imported.transform.localScale = new Vector3(side < 0 ? -.02f : .02f, .02f, .02f);
-            imported.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            imported.transform.localPosition = new Vector3(0f, 0f, .043f);
+            imported.transform.localScale = Vector3.one;
             foreach (var light in imported.GetComponentsInChildren<Light>(true)) Object.DestroyImmediate(light.gameObject);
             var empty = imported.transform.Find("Empty");
             if (empty != null) Object.DestroyImmediate(empty.gameObject);
@@ -108,28 +132,35 @@ namespace LastSignal.Editor
             skin.updateWhenOffscreen = false;
             skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             skin.receiveShadows = false;
-            pose.index = Bones(imported.transform, "Bone.012", "Bone.013", "Bone.014", "Bone.015");
-            pose.middle = Bones(imported.transform, "Bone.008", "Bone.009", "Bone.010", "Bone.011");
-            pose.ring = Bones(imported.transform, "Bone.004", "Bone.005", "Bone.006", "Bone.007");
-            pose.pinky = Bones(imported.transform, "Bone.016", "Bone.017", "Bone.018", "Bone.019");
-            pose.thumb = Bones(imported.transform, "Bone.001", "Bone.002", "Bone.003");
-            var wrist = Find(imported.transform, "Bone");
-            float sourceLength = Vector3.Distance(wrist.position, pose.middle[3].position) / .02f;
-            var palm = new GameObject("Palm Grip Anchor").transform;
-            palm.SetParent(hand, false);
-            var alignment = hand.gameObject.AddComponent<ControllerHandAlignment>();
+            string suffix = side < 0 ? "l" : "r";
+            pose.index = Finger(imported.transform, "index", suffix); pose.middle = Finger(imported.transform, "middle", suffix);
+            pose.ring = Finger(imported.transform, "ring", suffix); pose.pinky = Finger(imported.transform, "pinky", suffix);
+            pose.thumb = Bones(imported.transform, "finger_thumb_0_" + suffix, "finger_thumb_1_" + suffix, "finger_thumb_2_" + suffix);
+            pose.valveFingerRig = true;
+            pose.connectorPalmLift = .012f;
+            var wrist = Find(imported.transform, "wrist_" + suffix);
+            var tip = Find(imported.transform, "finger_middle_" + suffix + "_end");
+            float sourceLength = Vector3.Distance(wrist.position, tip.position);
+            var palm = existingAlignment != null ? existingAlignment.palmAnchor : null;
+            if (palm == null) { palm = new GameObject("Palm Grip Anchor").transform; palm.SetParent(hand, false); }
+            var alignment = existingAlignment ?? hand.gameObject.AddComponent<ControllerHandAlignment>();
             alignment.leftHand = side < 0;
             alignment.model = imported.transform;
             alignment.wrist = wrist;
             alignment.palmAnchor = palm;
             alignment.sourceWristToMiddleTip = sourceLength;
-            alignment.handLength = .195f;
-            alignment.wristOffset = new Vector3(side * .005f, 0, -.075f);
-            // Source +Z is the fingers, -Y the palm, and the right thumb lies toward -X.
-            // Opposite rolls put both palms inward and both thumbs upward in neutral grip pose.
-            alignment.visualEulerOffset = new Vector3(0, 0, -side * 90f);
+            alignment.mirrorLeftModel = false;
+            // Source gloves already have correct chirality: fingers +Z, thumb +Y, palms inward.
+            // Normalize each source to the existing hand-contact coordinate system without mirroring.
+            alignment.modelEulerOffset = new Vector3(0, 0, side * 90);
+            if (newHand)
+            {
+                alignment.handLength = .195f;
+                alignment.wristOffset = new Vector3(side * .005f, 0, -.075f);
+                alignment.visualEulerOffset = new Vector3(0, 0, -side * 90f);
+            }
             alignment.ApplyCalibration();
-            ConfigureInteraction(controller, origin, pose.grabInteractor, palm);
+            if (newHand) ConfigureInteraction(controller, origin, pose.grabInteractor, palm);
         }
 
         static void ConfigureInteraction(Transform controller, Transform origin, NearFarInteractor interactor, Transform palm)
@@ -177,6 +208,10 @@ namespace LastSignal.Editor
             foreach (var component in new Component[] { interactor, near, far, attach, curveVisual, line, haptics })
                 PrefabUtility.RecordPrefabInstancePropertyModifications(component);
         }
+
+        static Transform[] Finger(Transform root, string finger, string suffix) => Bones(root,
+            "finger_" + finger + "_meta_" + suffix, "finger_" + finger + "_0_" + suffix,
+            "finger_" + finger + "_1_" + suffix, "finger_" + finger + "_2_" + suffix);
 
         static Transform[] Bones(Transform root, params string[] names)
         {

@@ -140,13 +140,17 @@ namespace LastSignal.Game.Editor
                 yield return AimHeld(hand, output, new Vector3(-1.65f, 1.35f, -4.8f), puzzle.transform.rotation);
                 var point = output.transform.position;
                 torch.transform.SetPositionAndRotation(point + new Vector3(.45f, .3f, .2f), Quaternion.LookRotation(new Vector3(-.45f, -.3f, -.2f)));
-                yield return null;
+                // Glove contact correction runs in LateUpdate. Audit the pose actually rendered,
+                // rather than the intermediate model reset during Update.
+                yield return new WaitForEndOfFrame();
                 string side = hand.transform.parent.name;
                 Capture("Grip-" + side, point + new Vector3(.28f, .22f, .20f), point);
                 torch.transform.SetPositionAndRotation(point + new Vector3(.05f, .16f, -.35f), Quaternion.LookRotation(new Vector3(-.05f, -.16f, .35f)));
                 Capture("Grip-side-" + side, point + new Vector3(.05f, .16f, -.35f), point);
                 float penetration = 0; int inside = 0;
-                foreach (var skin in hand.transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>())
+                // Poke/pinch pointer skins are interaction indicators, not glove geometry.
+                var gloveModel = hand.transform.parent.GetComponentInChildren<ControllerHandAlignment>().model;
+                foreach (var skin in gloveModel.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     var baked = new Mesh(); skin.BakeMesh(baked);
                     var geometry = new List<string>();
@@ -177,7 +181,11 @@ namespace LastSignal.Game.Editor
                     File.WriteAllLines(Folder + "/grip-" + side + ".txt", geometry);
                     UnityEngine.Object.Destroy(baked);
                 }
-                Require(penetration <= .001f, "Glove surface penetrates connector beyond 1 mm: " + side);
+                var glovePose = hand.transform.parent.GetComponentInChildren<EngineerGlovePose>();
+                Require(penetration <= .001f, "Glove surface penetrates connector beyond 1 mm: " + side +
+                    " depth=" + penetration.ToString("F4") + " lift=" + glovePose.connectorPalmLift.ToString("F4") +
+                    " fingers=" + glovePose.connectorFingerCurl + " thumb=" + glovePose.connectorThumbCurl +
+                    " contactEuler=" + output.attachTransform.localEulerAngles + " gloveOrigin=" + output.transform.InverseTransformPoint(gloveModel.position));
                 rows.Add("PASS: Grip surface audit " + side + ": 2 mm triangle sampling; vertices inside conservative grip/collar envelope=" + inside + ", maximum radial depth=" + penetration.ToString("F4") + " m");
                 yield return Release(hand); output.Recover(); yield return new WaitForSeconds(.2f);
             }

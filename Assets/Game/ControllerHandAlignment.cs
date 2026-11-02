@@ -13,6 +13,8 @@ namespace LastSignal.Game
         [Range(.15f, .25f)] public float handLength = .195f;
         public Vector3 wristOffset = new Vector3(0, 0, -.075f);
         public Vector3 visualEulerOffset;
+        public bool mirrorLeftModel = true;
+        public Vector3 modelEulerOffset = new Vector3(90, 0, 0);
         public Vector3 palmLocalPosition = new Vector3(0, -.014f, .075f);
         public Vector3 palmLocalEuler;
 
@@ -45,8 +47,8 @@ namespace LastSignal.Game
             if (model != null && wrist != null)
             {
                 float scale = handLength / Mathf.Max(.01f, sourceWristToMiddleTip);
-                model.localScale = new Vector3(leftHand ? -scale : scale, scale, scale);
-                model.localRotation = Quaternion.Euler(90, 0, 0);
+                model.localScale = new Vector3(leftHand && mirrorLeftModel ? -scale : scale, scale, scale);
+                model.localRotation = Quaternion.Euler(modelEulerOffset);
                 model.localPosition = Vector3.zero;
                 model.localPosition = -transform.InverseTransformPoint(wrist.position);
             }

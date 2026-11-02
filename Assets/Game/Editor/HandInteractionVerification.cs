@@ -91,7 +91,8 @@ namespace LastSignal.Game.Editor
                 policy.playerHead.position=new Vector3(0,1.7f,-3.4f);
                 var alignment = controller.GetComponentInChildren<ControllerHandAlignment>();
                 var pose = controller.GetComponentInChildren<EngineerGlovePose>();
-                float length = Vector3.Distance(alignment.wrist.position, pose.middle[3].position);
+                var tip = pose.valveFingerRig ? pose.middle[3].GetChild(0) : pose.middle[3];
+                float length = Vector3.Distance(alignment.wrist.position, tip.position);
                 Require(Mathf.Abs(length - .195f) < .003f, "Unexpected glove length " + length);
                 rows.Add("PASS: " + controller.name + " wrist-middle tip=" + length + " m; origin scale=" + origin.transform.lossyScale);
                 foreach (var roll in new[] { 0f, 90f, -90f, 180f })
@@ -125,7 +126,7 @@ namespace LastSignal.Game.Editor
                 yield return new WaitForSeconds(.3f);
                 Require(nf.IsSelecting(module), "Far native selection failed");
                 rows.Add("Handle diagnostic: palm="+policy.palm.position+" handle="+module.attachTransform.position+" interactorAttach="+nf.GetAttachTransform(module).position+" body="+module.transform.position+" kinematic="+module.GetComponent<Rigidbody>().isKinematic+" dynamic="+module.useDynamicAttach+" far="+module.farAttachMode);
-                Require(Vector3.Distance(module.attachTransform.position,policy.palm.position)<.09f, "Module handle not at palm");
+                Require(Vector3.Distance(Contact(module, nf).position,nf.GetAttachTransform(module).position)<.04f, "Module handle not at palm");
                 SetPalm(policy,policy.palm.position+Vector3.left*1.6f);
                 Require(policy.Allows(module),"Acquisition range filter rejects already held item");
                 yield return new WaitForSeconds(.25f);
@@ -173,7 +174,7 @@ namespace LastSignal.Game.Editor
                 yield return new WaitForSeconds(.2f);
                 Require(nf.IsSelecting(otherModule),"VENT module native near pickup failed");
                 SetPalm(policy,policy.palm.position+Vector3.left*.3f);yield return new WaitForSeconds(.2f);
-                Require(Vector3.Distance(otherModule.attachTransform.position,policy.palm.position)<.09f,"VENT module handle/carry mismatch");
+                Require(Vector3.Distance(Contact(otherModule, nf).position,nf.GetAttachTransform(otherModule).position)<.04f,"VENT module handle/carry mismatch");
                 nf.selectInput.QueueManualState(false,0);yield return new WaitForSeconds(.12f);
                 SetModule(otherModule,otherHome,otherRotation);otherModule.GetComponent<Rigidbody>().useGravity=true;
                 rows.Add("PASS: " + controller.name + " blocks native pickup through obstacle; near selection works without remote intent and without ray.");
@@ -235,7 +236,7 @@ namespace LastSignal.Game.Editor
                     SetPalm(policy,Vector3.Lerp(from,new Vector3(-1.45f,1.35f,-2.65f),i/89f));
                     yield return new WaitForFixedUpdate();
                 }
-                Require(Vector3.Distance(correct.attachTransform.position,policy.palm.position)<.12f,"Actual module carry from cabinet failed");
+                Require(Vector3.Distance(Contact(correct, policy.interactor).position,policy.interactor.GetAttachTransform(correct).position)<.04f,"Actual module carry from cabinet failed");
                 nf.selectInput.QueueManualState(false,0);yield return new WaitForSeconds(.12f);
                 SetModule(correct,correctHome,correctRotation);correct.GetComponent<Rigidbody>().useGravity=true;
                 // Approach the outside face of the opened door, as a player would after walking around it.
@@ -257,6 +258,9 @@ namespace LastSignal.Game.Editor
             }
             rows.Add("COMPLETE: synthetic input in Play Mode. Actual grip pose, haptics, comfort and device latency require Quest test.");
         }
+
+        static Transform Contact(XRGrabInteractable module, NearFarInteractor interactor) =>
+            module.GetComponent<PowerModuleHandle>()?.Contact(interactor) ?? module.attachTransform;
 
         static void Require(bool condition,string message) { if(!condition) throw new InvalidOperationException(message); }
         static void SetPalm(HandGrabPolicy policy,Vector3 position)

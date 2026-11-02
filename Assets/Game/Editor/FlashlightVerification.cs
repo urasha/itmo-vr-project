@@ -18,6 +18,7 @@ namespace LastSignal.Game.Editor
     public static class FlashlightVerification
     {
         const string Folder = "Artifacts/FlashlightRepair";
+        public static void VerifyGrips() { SessionState.SetBool("LastSignal.FlashlightGripsOnly", true); Verify(); }
         [MenuItem("Last Signal/Verify Flashlight in Play Mode")]
         public static void Verify()
         {
@@ -115,6 +116,8 @@ namespace LastSignal.Game.Editor
             foreach (var hand in hands)
             {
                 foreach (var other in hands) if (other != hand) Palm(other, new Vector3(1.4f, 1.4f, -2));
+                var glovePose = hand.transform.parent.GetComponentInChildren<EngineerGlovePose>();
+                var palmRest = glovePose.middle[0].localRotation;
                 if (hand != hands[0]) Place(torch, new Vector3(0, 1.35f, -.9f), Quaternion.identity);
                 Palm(hand, torch.grab.attachTransform.position - Vector3.forward * .04f);
                 yield return new WaitForSeconds(.12f);
@@ -144,14 +147,17 @@ namespace LastSignal.Game.Editor
                 Capture("GripInner" + hand.transform.parent.name.Replace(" ", ""), torch.transform.position + new Vector3(-.28f,.10f,-.30f), torch.transform.position);
                 var authoredGrip = torch.grab as FlashlightGrabInteractable;
                 Require(authoredGrip != null && Mathf.Abs(torch.grab.attachTransform.localPosition.x) > .029f, "Grip remains inside handle mesh");
-                var glovePose = hand.transform.parent.GetComponentInChildren<EngineerGlovePose>();
-                Require(glovePose != null && Quaternion.Angle(glovePose.middle[0].localRotation, Quaternion.Euler(0,0,6.8f)) < 1f, "Flashlight pose bends metacarpal/palm");
+                Require(Quaternion.Angle(glovePose.middle[0].localRotation, palmRest) < 1f, "Flashlight pose bends metacarpal/palm");
                 sequence.ApplyPreview(false);
                 rows.Add("Glove renderers " + hand.transform.parent.name + ": " + string.Join(", ", hand.transform.parent.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.name + " active=" + r.gameObject.activeInHierarchy + " enabled=" + r.enabled)));
                 hand.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.16f);
                 for (int frame = 0; frame < 4; frame++) yield return null;
                 Require(!torch.grab.isSelected && !torch.body.isKinematic && torch.body.useGravity, "Normal release failed: selected=" + torch.grab.isSelected + " kinematic=" + torch.body.isKinematic + " gravity=" + torch.body.useGravity + " pose=" + torch.transform.position + " pending=" + torch.ReleasePending + " timeScale=" + Time.timeScale + " fixed=" + Time.fixedTime + " frame=" + Time.frameCount);
                 rows.Add("PASS: " + hand.transform.parent.name + " native near grip, glove attach, trigger on/off, free physical release; held recovery blocked");
+            }
+            if (SessionState.GetBool("LastSignal.FlashlightGripsOnly", false))
+            {
+                SessionState.SetBool("LastSignal.FlashlightGripsOnly", false); yield break;
             }
             var left = hands[0]; var right = hands[1];
             Place(torch, new Vector3(0, 1.35f, -.9f), Quaternion.identity); Palm(left, torch.grab.attachTransform.position);

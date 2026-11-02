@@ -19,6 +19,11 @@ namespace LastSignal.Game
         public Vector3 flashlightThumbCurl = new Vector3(10, 35, 25);
         public Vector3 plugFingerCurl = new Vector3(55, 55, 40);
         public Vector3 plugThumbCurl = new Vector3(10, 35, 25);
+        [Tooltip("Valve glove bones bend around local -Z, with rigid metacarpals.")]
+        public bool valveFingerRig;
+        public Vector3 connectorFingerCurl = new Vector3(10, 15, 15);
+        public Vector3 connectorThumbCurl = new Vector3(0, 15, 15);
+        [Min(0)] public float connectorPalmLift = .012f;
 
         InputAction gripAction, triggerAction;
         Quaternion[][] rest;
@@ -101,7 +106,11 @@ namespace LastSignal.Game
             var contact = selectedMechanism != null ? selectedMechanism.Contact(grabInteractor) : selectedModuleHandle != null ? selectedModuleHandle.Contact(grabInteractor) : selectedPlug.attachTransform;
             if (contact == null) return;
             var delta = contact.rotation * Quaternion.Inverse(handAttach.rotation);
-            model.SetPositionAndRotation(contact.position + delta * (model.position - handAttach.position), delta * model.rotation);
+            var contactPosition = contact.position;
+            // The larger connector needs an open cylindrical pose and clearance for the padded palm.
+            // Move the visual only; authored item anchors and tracked interaction stay unchanged.
+            if (valveFingerRig && selectedPlug != null) contactPosition += contact.up * connectorPalmLift;
+            model.SetPositionAndRotation(contactPosition + delta * (model.position - handAttach.position), delta * model.rotation);
             modelAdjusted = true;
         }
 
@@ -138,20 +147,22 @@ namespace LastSignal.Game
             RestoreModel();
             if (holdingPlug || selectedModuleHandle != null || selectedMechanism != null)
             {
+                var fingers = valveFingerRig && holdingPlug ? connectorFingerCurl : plugFingerCurl;
+                var thumbAngles = valveFingerRig && holdingPlug ? connectorThumbCurl : plugThumbCurl;
                 // A narrow connector needs a cylindrical grasp, with rigid metacarpals.
                 // Fix the pose while selected so trigger input cannot drive fingers through it.
-                CylindricalCurl(index, rest[0], 1, plugFingerCurl);
-                CylindricalCurl(middle, rest[1], 1, plugFingerCurl);
-                CylindricalCurl(ring, rest[2], 1, plugFingerCurl);
-                CylindricalCurl(pinky, rest[3], 1, plugFingerCurl);
-                CylindricalCurl(thumb, rest[4], 1, plugThumbCurl, true);
+                CylindricalCurl(index, rest[0], 1, fingers);
+                CylindricalCurl(middle, rest[1], 1, fingers);
+                CylindricalCurl(ring, rest[2], 1, fingers);
+                CylindricalCurl(pinky, rest[3], 1, fingers);
+                CylindricalCurl(thumb, rest[4], 1, thumbAngles, true);
                 return;
             }
             Curl(index, rest[0], trigger, 52f);
             Curl(middle, rest[1], grip, 62f);
             Curl(ring, rest[2], grip, 65f);
             Curl(pinky, rest[3], grip, 68f);
-            Curl(thumb, rest[4], thumbCurl, 42f);
+            Curl(thumb, rest[4], thumbCurl, 42f, true);
         }
 
         void RestoreModel()
@@ -160,23 +171,25 @@ namespace LastSignal.Game
             alignment.model.localPosition = modelRestPosition; alignment.model.localRotation = modelRestRotation;
             modelAdjusted = false;
         }
-        static void CylindricalCurl(Transform[] joints, Quaternion[] restPose, float amount, Vector3 angles, bool isThumb = false)
+        void CylindricalCurl(Transform[] joints, Quaternion[] restPose, float amount, Vector3 angles, bool isThumb = false)
         {
             if (joints == null) return;
             for (int i = 0; i < joints.Length; i++)
             {
                 // Bone 0 of each long finger is a metacarpal, not a knuckle: keep the palm rigid.
                 float angle = isThumb ? angles[Mathf.Min(i, 2)] : i == 0 ? 0 : angles[Mathf.Min(i - 1, 2)];
-                if (joints[i] != null) joints[i].localRotation = restPose[i] * Quaternion.Euler(angle * amount, 0, 0);
+                if (joints[i] != null) joints[i].localRotation = restPose[i] * Quaternion.AngleAxis(angle * amount, valveFingerRig ? Vector3.back : Vector3.right);
             }
         }
 
-        static void Curl(Transform[] joints, Quaternion[] restPose, float amount, float degrees)
+        void Curl(Transform[] joints, Quaternion[] restPose, float amount, float degrees, bool isThumb = false)
         {
             if (joints == null) return;
             for (int i = 0; i < joints.Length; i++)
                 if (joints[i] != null)
-                    joints[i].localRotation = restPose[i] * Quaternion.Euler(degrees * amount * (i == 0 ? .55f : .68f), 0f, 0f);
+                    joints[i].localRotation = restPose[i] * Quaternion.AngleAxis(
+                        degrees * amount * (valveFingerRig && !isThumb && i == 0 ? 0 : i == 0 ? .55f : .68f),
+                        valveFingerRig ? Vector3.back : Vector3.right);
         }
     }
 }
