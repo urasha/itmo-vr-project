@@ -48,6 +48,7 @@ namespace LastSignal.Game.Editor
             if (voice == null) voice = audio.gameObject.AddComponent<StationAudioVoice>();
             voice.settings = signal.effectsVoice.settings; voice.category = StationAudioVoice.Category.Effects; voice.gain = .65f;
             reply.replyVoice = voice; reply.spokenReply = clip; reply.incomingCue = signal.sentClick;
+            EndingCreditsSetup.Apply(reply, false);
             EditorUtility.SetDirty(signal); EditorUtility.SetDirty(reply); EditorUtility.SetDirty(source); EditorUtility.SetDirty(voice);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             if (saveScene) { EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets(); }
