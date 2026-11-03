@@ -25,7 +25,8 @@ namespace LastSignal.Game.Editor
             font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Game/Art/Fonts/Play Cyrillic SDF.asset");
             textMaterial = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Ending lettering.mat");
             if (textMaterial == null) { textMaterial = new Material(font.material); AssetDatabase.CreateAsset(textMaterial, Folder + "/Ending lettering.mat"); }
-            textMaterial.SetFloat("unity_GUIZTestMode", (float)CompareFunction.Always); textMaterial.renderQueue = 4001;
+            textMaterial.shader = Shader.Find("TextMeshPro/Mobile/Distance Field Overlay");
+            textMaterial.renderQueue = 4001;
             panelMaterial = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Ending panels.mat");
             if (panelMaterial == null) { panelMaterial = new Material(Shader.Find("LastSignal/Ending Overlay")); AssetDatabase.CreateAsset(panelMaterial, Folder + "/Ending panels.mat"); }
             var ending = rescue.GetComponent<EndingCredits>(); if (ending == null) ending = rescue.gameObject.AddComponent<EndingCredits>();
