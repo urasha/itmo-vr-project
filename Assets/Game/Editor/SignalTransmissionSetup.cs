@@ -51,6 +51,7 @@ namespace LastSignal.Game.Editor
             Audio(signal);
             Batch();
             tx.communicationScreen = signal.status;
+            RescueResponseSetup.Apply(signal, false);
             signal.RefreshDisplay(); EditorUtility.SetDirty(tx);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             if (saveScene)

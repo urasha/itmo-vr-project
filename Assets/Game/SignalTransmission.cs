@@ -22,6 +22,7 @@ namespace LastSignal.Game
         public Renderer indicator;
         public Material unavailableMaterial, readyMaterial;
         public StationAudioVoice effectsVoice, transmissionVoice;
+        public RescueResponse response;
         public AudioClip startClick, sentClick, unavailableClick;
         [Min(.1f)] public float transmissionSeconds = 6;
         [Min(0)] public float buttonTravel = .006f;
@@ -107,6 +108,10 @@ namespace LastSignal.Game
         public void RefreshDisplay()
         {
             var state = State; displayedState = state; hasDisplay = true;
+            if (response != null && response.isActiveAndEnabled && response.HasStarted)
+            {
+                response.RefreshDisplay(); return;
+            }
             bool ready = state != TransmissionState.ChannelUnavailable;
             if (status != null)
             {
