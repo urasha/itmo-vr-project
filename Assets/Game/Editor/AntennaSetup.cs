@@ -57,6 +57,7 @@ namespace LastSignal.Game.Editor
             puzzle.serviceNote.color = new Color(.1f, .12f, .11f); puzzle.RefreshServiceNote();
             Audio(); Batch(fittings, "Console castings");
             puzzle.Refresh();
+            PracticalTutorialSetup.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene()); EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
         }
         static Material PowerMaterial(string name) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/PowerAssembly/" + name + ".mat") ?? throw new InvalidOperationException(name);

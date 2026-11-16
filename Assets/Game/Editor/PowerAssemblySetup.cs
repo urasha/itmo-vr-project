@@ -139,6 +139,7 @@ namespace LastSignal.Game.Editor
             Module("AUX module - incorrect", "AUX-O", "12 В", 0, greenPaint);
             Module("VENT module - incorrect", "VENT-III", "48 В", 3, yellow);
             Cart(returnLabel); SideBlock(); State(screen); Batch(fittings, "Power fittings");
+            PracticalTutorialSetup.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene()); EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
         }
         static void ClearChildren(Transform parent)

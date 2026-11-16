@@ -52,6 +52,7 @@ namespace LastSignal.Editor
             LastSignal.Game.Editor.TransmitterSetup.Apply();
             LastSignal.Game.Editor.PowerAssemblySetup.Apply();
             LastSignal.Game.Editor.AntennaSetup.Apply();
+            LastSignal.Game.Editor.PracticalTutorialSetup.Build();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();

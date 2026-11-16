@@ -58,6 +58,7 @@ namespace LastSignal.Game.Editor
             Box(route, "Emergency guide lens", new Vector3(-.09f,-.055f,0), new Vector3(.012f,.018f,.18f), Mat("Warning Orange"), false);
             var guideGo = new GameObject("Fixed stair emergency guide light"); guideGo.transform.SetParent(route, false); guideGo.transform.localPosition = new Vector3(-.20f,-.06f,0);
             var guide = guideGo.AddComponent<Light>(); guide.type = LightType.Point; guide.range = 1.5f; guide.intensity = .012f; guide.color = new Color(.55f,.72f,.86f); guide.shadows = LightShadows.None;
+            PracticalTutorialSetup.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene()); EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
             Debug.Log("[Last Signal] Surface glove grip, luminous lens, switch clicks, lit lettering and dark power state saved; no holster.");
         }
