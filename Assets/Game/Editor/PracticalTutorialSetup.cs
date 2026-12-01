@@ -20,6 +20,7 @@ namespace LastSignal.Game.Editor
             if (tutorial == null) tutorial = new GameObject(RootName).AddComponent<PracticalTutorial>();
             Bind(tutorial);
             if (tutorial.hintCanvas == null) CreateCard(tutorial);
+            ConfigureDiagrams(tutorial);
             tutorial.hintCanvas.gameObject.SetActive(false);
             EditorUtility.SetDirty(tutorial);
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
@@ -84,6 +85,31 @@ namespace LastSignal.Game.Editor
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>(); rect.SetParent(parent, false);
             rect.anchoredPosition = position; rect.sizeDelta = size; return rect;
+        }
+        static void ConfigureDiagrams(PracticalTutorial tutorial)
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Hands/Tutorial controls.png");
+            if (atlas == null) throw new InvalidOperationException("Tutorial controller atlas missing.");
+            var card = tutorial.hintCanvas.transform;
+            tutorial.leftDiagram = Diagram("Left control", -295);
+            tutorial.rightDiagram = Diagram("Right control", -213);
+            if (tutorial.diagramCaption == null)
+                tutorial.diagramCaption = Label(card, "Control hand", new Vector2(-254,-59), new Vector2(170,32),
+                    18, tutorial.heading.color, tutorial.heading.font, tutorial.heading.fontSharedMaterial);
+            tutorial.diagramCaption.alignment = TextAlignmentOptions.Center;
+            tutorial.instruction.rectTransform.anchoredPosition = new Vector2(88,0);
+            tutorial.instruction.rectTransform.sizeDelta = new Vector2(500,178);
+            tutorial.instruction.enableAutoSizing = true;
+            tutorial.instruction.fontSizeMin = 22; tutorial.instruction.fontSizeMax = 27;
+
+            UnityEngine.UI.RawImage Diagram(string name, float x)
+            {
+                var node = card.Find(name) ?? Rect(card, name, new Vector2(x,6), new Vector2(100,100));
+                var image = node.GetComponent<UnityEngine.UI.RawImage>() ?? node.gameObject.AddComponent<UnityEngine.UI.RawImage>();
+                image.texture = atlas; image.raycastTarget = false;
+                image.material = card.GetComponent<UnityEngine.UI.Image>().material;
+                return image;
+            }
         }
         static TMP_Text Label(Transform parent, string name, Vector2 position, Vector2 size, float fontSize, Color color, TMP_FontAsset font, Material material)
         {

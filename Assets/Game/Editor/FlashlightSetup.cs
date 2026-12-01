@@ -31,16 +31,14 @@ namespace LastSignal.Game.Editor
             CreatePrefab();
             var root = new GameObject(RootName).transform;
             var origin = UnityEngine.Object.FindFirstObjectByType<Unity.XR.CoreUtils.XROrigin>();
-            var stand = new GameObject("Flashlight start stand").transform; stand.SetParent(root); stand.position = new Vector3(-.78f, 0, .12f);
-            stand.rotation = Quaternion.Euler(0,-90,0);
-            Box(stand, "Stand foot", new Vector3(0, .035f, 0), new Vector3(.32f, .07f, .28f), steel, true);
-            Box(stand, "Stand upright", new Vector3(0, .47f, 0), new Vector3(.065f, .88f, .065f), paint, true);
+            var stand = new GameObject("Flashlight start stand").transform; stand.SetParent(root); stand.position = new Vector3(-1.13f, .19f, 2.22f);
+            stand.rotation = Quaternion.identity;
             Box(stand, "Stand top tray", new Vector3(0, .93f, 0), new Vector3(.36f, .035f, .31f), paint, true);
             Box(stand, "Instructions bracket", new Vector3(0, .84f, -.071f), new Vector3(.035f, .035f, .142f), steel, false);
             Box(stand, "Instructions plate", new Vector3(0, .84f, -.136f), new Vector3(.34f, .17f, .012f), paint, false);
             foreach (float x in new[] { -.035f, .035f }) Box(stand, "Flashlight cradle", new Vector3(x, .961f, -.025f), new Vector3(.016f, .032f, .20f), rubber, false);
             var home = new GameObject("Flashlight start pose").transform; home.SetParent(stand, false);
-            home.localPosition = new Vector3(0, .990f, -.025f); home.localRotation = Quaternion.identity;
+            home.localPosition = new Vector3(0, .990f, -.025f); home.localRotation = Quaternion.Euler(0,180,0);
             var returnGo = Box(stand, "Return flashlight button", new Vector3(.115f, .973f, .108f), new Vector3(.10f, .045f, .075f), Mat("Warning Orange"), true);
             var returnButton = returnGo.AddComponent<XRSimpleInteractable>(); returnButton.colliders.Add(returnGo.GetComponent<BoxCollider>());
             var feedback = returnGo.AddComponent<HandHoverFeedback>(); feedback.interactable = returnButton;
@@ -60,7 +58,8 @@ namespace LastSignal.Game.Editor
             var guide = guideGo.AddComponent<Light>(); guide.type = LightType.Point; guide.range = 1.5f; guide.intensity = .012f; guide.color = new Color(.55f,.72f,.86f); guide.shadows = LightShadows.None;
             PracticalTutorialSetup.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene()); EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
-            Debug.Log("[Last Signal] Surface glove grip, luminous lens, switch clicks, lit lettering and dark power state saved; no holster.");
+            TechnicalBayPass.RefreshIfPresent();
+            Debug.Log("[Last Signal] Surface glove grip, luminous lens, switch clicks, lit lettering and dark power state saved with wall return mount.");
         }
 
         public static void ApplyLighting()

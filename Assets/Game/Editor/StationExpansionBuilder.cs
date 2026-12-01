@@ -53,6 +53,7 @@ namespace LastSignal.Editor
             LastSignal.Game.Editor.PowerAssemblySetup.Apply();
             LastSignal.Game.Editor.AntennaSetup.Apply();
             LastSignal.Game.Editor.PracticalTutorialSetup.Build();
+            LastSignal.Game.Editor.TechnicalBayPass.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();

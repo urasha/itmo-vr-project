@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -139,6 +139,7 @@ namespace LastSignal.Game.Editor
             Module("AUX module - incorrect", "AUX-O", "12 В", 0, greenPaint);
             Module("VENT module - incorrect", "VENT-III", "48 В", 3, yellow);
             Cart(returnLabel); SideBlock(); State(screen); Batch(fittings, "Power fittings");
+            TechnicalBayPass.RefreshIfPresent();
             PracticalTutorialSetup.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene()); EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
         }
@@ -270,6 +271,8 @@ namespace LastSignal.Game.Editor
             if (!grab.colliders.Contains(handleCollider)) grab.colliders.Add(handleCollider);
             var snap = module.Find("Model grip pose"); snap.localPosition = Vector3.zero; snap.localRotation = Quaternion.identity; grab.attachTransform = snap; grab.useDynamicAttach = false;
             var grip = module.GetComponent<PowerModuleHandle>(); if (grip == null) grip = module.gameObject.AddComponent<PowerModuleHandle>();
+            var feedback = module.GetComponent<HandHoverFeedback>() ?? module.gameObject.AddComponent<HandHoverFeedback>();
+            feedback.interactable = module.GetComponent<XRGrabInteractable>();
             foreach (var t in module.Cast<Transform>().Where(t => t.name == "Left handle contact" || t.name == "Right handle contact" || t.name == "Top marking").ToArray())
                 if (t.name != "Top marking" || t.GetComponent<TMP_Text>() == null) UnityEngine.Object.DestroyImmediate(t.gameObject);
             var left = module.Find("Left handle contact") ?? Group(module, "Left handle contact"); var right = module.Find("Right handle contact") ?? Group(module, "Right handle contact");

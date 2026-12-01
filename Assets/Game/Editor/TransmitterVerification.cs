@@ -183,8 +183,8 @@ namespace LastSignal.Game.Editor
                 }
                 var glovePose = hand.transform.parent.GetComponentInChildren<EngineerGlovePose>();
                 Require(penetration <= .001f, "Glove surface penetrates connector beyond 1 mm: " + side +
-                    " depth=" + penetration.ToString("F4") + " lift=" + glovePose.connectorPalmLift.ToString("F4") +
-                    " fingers=" + glovePose.connectorFingerCurl + " thumb=" + glovePose.connectorThumbCurl +
+                    " depth=" + penetration.ToString("F4") + " lift=" + glovePose.connectorPose.palmOffset.y.ToString("F4") +
+                    " fingers=" + glovePose.connectorPose.fingerAngles + " thumb=" + glovePose.connectorPose.thumbAngles +
                     " contactEuler=" + output.attachTransform.localEulerAngles + " gloveOrigin=" + output.transform.InverseTransformPoint(gloveModel.position));
                 rows.Add("PASS: Grip surface audit " + side + ": 2 mm triangle sampling; vertices inside conservative grip/collar envelope=" + inside + ", maximum radial depth=" + penetration.ToString("F4") + " m");
                 yield return Release(hand); output.Recover(); yield return new WaitForSeconds(.2f);
@@ -217,15 +217,17 @@ namespace LastSignal.Game.Editor
             output.Recover(); yield return new WaitForSeconds(.15f);
             yield return Grab(hands[1], output, rows);
             var glove = hands[1].transform.parent.GetComponentInChildren<ControllerHandAlignment>().model;
+            yield return new WaitForEndOfFrame();
             var contactInGlove = glove.InverseTransformPoint(output.attachTransform.position);
             yield return AimHeld(hands[1], output, output.cableAnchor.position + Vector3.right * 2f + Vector3.up * .3f, Quaternion.identity);
             yield return new WaitForEndOfFrame();
-            Require(Vector3.Distance(glove.TransformPoint(contactInGlove), output.attachTransform.position) < .002f, "Rendered glove left the constrained connector at full tether length");
+            Require(Vector3.Distance(glove.TransformPoint(contactInGlove), output.attachTransform.position) < .002f, "Rendered glove left the constrained connector at full tether length: " + Vector3.Distance(glove.TransformPoint(contactInGlove), output.attachTransform.position).ToString("F4") + " m");
             Require(Vector3.Distance(output.cableAnchor.position, output.cableEnd.position) <= output.cableLength + .025f && output.isSelected, "Held cable length constraint failed");
             Require(!output.Recover(), "Held plug was recalled"); yield return Release(hands[1]);
             rows.Add("PASS: ordered grab transformer limits held cable length; rendered glove keeps its contact within 2 mm; recovery refuses a held plug");
             output.Recover(); yield return new WaitForSeconds(.15f);
             yield return Grab(hands[1], output, rows);
+            yield return new WaitForEndOfFrame();
             contactInGlove = glove.InverseTransformPoint(output.attachTransform.position);
             yield return AimHeld(hands[1], output, puzzle.transform.position - Vector3.right * .3f, puzzle.transform.rotation);
             yield return new WaitForEndOfFrame();

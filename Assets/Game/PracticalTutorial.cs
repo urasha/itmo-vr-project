@@ -2,6 +2,9 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.XR;
+using UnityEngine.UI;
+using UnityEngine.XR.OpenXR.Features.Interactions;
+using InputController = UnityEngine.InputSystem.XR.XRController;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -24,6 +27,8 @@ namespace LastSignal.Game
         public Transform head;
         public Canvas hintCanvas;
         public TMP_Text heading, instruction, skipHint;
+        public RawImage leftDiagram, rightDiagram;
+        public TMP_Text diagramCaption;
         [Header("Learning thresholds, not puzzle tolerances")]
         [Min(.1f)] public float cabinetDistance = 1.5f, antennaDistance = 1.8f;
         [Min(1)] public float wheelTravelDegrees = 6;
@@ -33,6 +38,11 @@ namespace LastSignal.Game
         [Header("Hint placement")]
         [Min(.6f)] public float hintDistance = 1.1f;
         public float hintSideOffset = .48f, hintHeightOffset = -.20f;
+        [Range(12, 60)] public float followDeadAngle = 32;
+        [Range(.08f, .6f)] public float followDeadDistance = .24f;
+        [Min(.08f)] public float followSeconds = .24f;
+        Vector3 goal, anchorEye, anchorForward, previousEye;
+        bool refreshGoal;
 
         public Step CurrentStep { get; private set; }
         public bool IsFinished => CurrentStep == Step.Complete || CurrentStep == Step.Skipped;
@@ -76,9 +86,6 @@ namespace LastSignal.Game
         {
             if (!IsHand(args.interactorObject)) return;
             RememberHand(args.interactorObject);
-            if (ReferenceEquals(args.interactableObject, flashlight.grab)) FlashlightTaken = true;
-            foreach (var module in modules)
-                if (ReferenceEquals(args.interactableObject, module)) ModuleTaken = true;
         }
         void RememberHand(IXRSelectInteractor hand)
         {
@@ -90,7 +97,12 @@ namespace LastSignal.Game
             (interactor is XRDirectInteractor || interactor.transform.GetComponent<HandGrabPolicy>() != null);
         static bool HeldByHand(XRBaseInteractable item)
         {
-            foreach (var hand in item.interactorsSelecting) if (IsHand(hand)) return true;
+            foreach (var hand in item.interactorsSelecting)
+            {
+                if (hand is XRDirectInteractor) return true;
+                if (hand.transform.TryGetComponent<HandGrabPolicy>(out var policy) && !policy.PullInProgress)
+                    return true;
+            }
             return false;
         }
         bool Near(Transform target, float distance)
@@ -153,7 +165,7 @@ namespace LastSignal.Game
         void ChangeStep(Step step)
         {
             if (CurrentStep == step) return;
-            CurrentStep = step; placed = false; StepChanged?.Invoke(step);
+            CurrentStep = step; refreshGoal = true; StepChanged?.Invoke(step);
         }
         public string MovementHint => (leftSmoothMove ? "Левый стик — ходьба. " : "Левый стик вперёд — луч; отпустите для телепорта. ") +
             (rightSmoothMove ? "Правый стик — ходьба." : "Правый стик вперёд — луч; отпустите для телепорта. Вбок — поворот.");
@@ -164,11 +176,11 @@ namespace LastSignal.Game
                 string grip = LastHandIsLeft ? "Боковой хват слева" : "Боковой хват справа";
                 switch (CurrentStep)
                 {
-                    case Step.TakeFlashlight: return "Поднесите любую руку к фонарю Ф-01 у входа. Зажмите боковую кнопку хвата и удерживайте.";
+                    case Step.TakeFlashlight: return "Вблизи зажмите боковой хват на фонаре. Издали зажмите курок и укажите на фонарь. Когда появится метка, удерживайте хват.";
                     case Step.SwitchLight: return $"{(LastHandIsLeft ? "Левый" : "Правый")} указательный курок — свет. Нажмите его, удерживая фонарь. Можно переложить фонарь в другую руку.";
                     case Step.ReachCabinet: return "Подойдите к шкафу «ЗАПАС ПИТАНИЯ».\n" + MovementHint;
                     case Step.OpenCabinet: return "Поднесите свободную руку к ручке шкафа. Зажмите боковой хват и потяните дверь рукой.";
-                    case Step.TakeModule: return "Сверьте маркировку модулей с диагностикой питания. Возьмите модуль за ручку: зажмите боковой хват любой рукой.";
+                    case Step.TakeModule: return "Сверьте код со щитом. Возьмите модуль за ручку. Чтобы притянуть издали, укажите на него с зажатым курком и удерживайте боковой хват.";
                     case Step.InstallModule: return WrongModuleSeated ? "Модуль не подходит. Возьмитесь за ручку, извлеките его и проверьте маркировку по диагностике." : $"{grip} удерживает модуль. Поднесите его к гнезду питания и отпустите хват. Маркировка должна соответствовать диагностике.";
                     case Step.ReleaseLatch: return "Маховики заблокированы. Возьмите рукоятку рычага боковым хватом и переведите в «НАВЕДЕНИЕ».";
                     case Step.TurnWheels: return "Зажмите боковой хват на выступающей ручке маховика. Ведите руку по кругу вокруг оси. Отпускайте и перехватывайте; вторая ось настраивается так же.";
@@ -186,7 +198,7 @@ namespace LastSignal.Game
         {
             bool visible = !IsFinished && CurrentStep != Step.AwaitAntenna;
             hintCanvas.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!visible) { placed = false; return; }
             string text = InstructionText;
             if (text != previousInstruction)
             {
@@ -196,14 +208,69 @@ namespace LastSignal.Game
                     CurrentStep == Step.ReachCabinet ? "ПЕРЕМЕЩЕНИЕ" : CurrentStep == Step.OpenCabinet ? "ОТКРЫТЬ ШКАФ" : "УСТАНОВКА МОДУЛЯ");
             }
             skipHint.text = held > 0 ? $"ПРОПУСК: {Mathf.Min(100, Mathf.FloorToInt(100 * held / skipHoldSeconds))}%" : $"B справа / Y слева: удерживать {skipHoldSeconds:0.#} с — пропустить обучение";
-            // World-space card stays put while reading; relocate only after a step or leaving it behind.
-            if (!placed || Vector3.Distance(head.position, hintCanvas.transform.position) > 2 ||
-                Vector3.Angle(head.forward, hintCanvas.transform.position - head.position) > 85) PlaceHint();
+            UpdateDiagrams();
+            if (!placed) UpdateHintPose();
         }
-        void PlaceHint()
+
+        void UpdateDiagrams()
+        {
+            if (leftDiagram == null || rightDiagram == null) return;
+            bool single = held <= 0 && (CurrentStep == Step.SwitchLight ||
+                CurrentStep == Step.InstallModule && !WrongModuleSeated);
+            int button = held > 0 ? 3 : CurrentStep == Step.ReachCabinet ? 2 : CurrentStep == Step.SwitchLight ? 1 : 0;
+            ShowDiagram(leftDiagram, InputController.leftHand, true, button, single);
+            ShowDiagram(rightDiagram, InputController.rightHand, false, button, single);
+            diagramCaption.text = single ? (LastHandIsLeft ? "ЛЕВАЯ" : "ПРАВАЯ") :
+                CurrentStep == Step.ReachCabinet && held <= 0 ? "ЛЕВ.   ПРАВ." : "ЛЮБАЯ РУКА";
+        }
+
+        void ShowDiagram(RawImage image, InputController device, bool left, int button, bool single)
+        {
+            image.enabled = !single || LastHandIsLeft == left;
+            if (!image.enabled) return;
+            // These layouts are registered by the enabled OpenXR interaction profiles.
+            // A runtime can expose legacy Touch on a newer headset; show the reported layout.
+            int row = device is MetaQuestTouchPlusControllerProfile.QuestTouchPlusController ? 1 :
+                device is OculusTouchControllerProfile.OculusTouchController ? 0 : 2;
+            image.uvRect = new Rect((button + (left ? 0 : 1)) * .25f, (3 - row) * .25f, left ? .25f : -.25f, .25f);
+            image.rectTransform.anchoredPosition = new Vector2(-254 + (single ? 0 : left ? -41 : 41), 6);
+        }
+        void LateUpdate()
+        {
+            if (hintCanvas.isActiveAndEnabled) UpdateHintPose();
+        }
+        void UpdateHintPose()
         {
             var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
-            if (forward.sqrMagnitude < .1f) forward = Vector3.forward;
+            if (forward.sqrMagnitude < .1f) forward = placed ? anchorForward : Vector3.forward;
+            var panel = hintCanvas.transform;
+            if (placed && Vector3.Distance(previousEye, head.position) > .8f)
+            {
+                // A teleport moves the card with the reader on the same frame.
+                panel.position += head.position - previousEye;
+                refreshGoal = true;
+            }
+            previousEye = head.position;
+            if (!placed || refreshGoal || Vector3.Distance(anchorEye, head.position) > followDeadDistance ||
+                (Vector3.Angle(anchorForward, forward) > followDeadAngle &&
+                 Vector3.Angle(forward, goal - head.position) > followDeadAngle))
+            {
+                anchorEye = head.position; anchorForward = forward;
+                goal = ComputeGoal(forward);
+                refreshGoal = false;
+            }
+            var offset = goal - head.position;
+            if (placed)
+            {
+                // Orbit at reading distance when turning; a straight chord would cut across the face.
+                float weight = 1 - Mathf.Exp(-Time.unscaledDeltaTime / followSeconds);
+                offset = Vector3.Slerp(panel.position - head.position, offset, weight);
+            }
+            panel.SetPositionAndRotation(head.position + offset, Quaternion.LookRotation(offset, Vector3.up));
+            placed = true;
+        }
+        Vector3 ComputeGoal(Vector3 forward)
+        {
             var right = Vector3.Cross(Vector3.up, forward);
             var target = CurrentStep <= Step.SwitchLight ? flashlight.transform :
                 CurrentStep <= Step.TakeModule ? cabinet.transform : CurrentStep == Step.InstallModule ? powerSocket.transform : antenna.transform;
@@ -238,10 +305,9 @@ namespace LastSignal.Game
                 float rightAngle = Mathf.Atan2(max.x, hintDistance) + halfAngle;
                 angle = Mathf.Abs(leftAngle) < Mathf.Abs(rightAngle) ? leftAngle : rightAngle;
             }
+            angle = Mathf.Clamp(angle, -55 * Mathf.Deg2Rad, 55 * Mathf.Deg2Rad);
             var direction = (forward * Mathf.Cos(angle) + right * Mathf.Sin(angle) + Vector3.up * (offset.y / hintDistance)).normalized;
-            // Keep the actual reading distance constant and face the reader, including peripheral cards.
-            hintCanvas.transform.SetPositionAndRotation(head.position + direction * hintDistance, Quaternion.LookRotation(direction, Vector3.up));
-            placed = true;
+            return head.position + direction * hintDistance;
         }
     }
 }

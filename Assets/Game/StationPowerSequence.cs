@@ -9,6 +9,10 @@ namespace LastSignal.Game
     {
         public PowerStationPuzzle puzzle;
         public Light repair, upper, inspection, fill, emergency;
+        public Light[] taskLights = new Light[0];
+        public Renderer taskDiffuser;
+        public Material litDiffuser, unlitDiffuser;
+        public float taskIntensity = 3.5f;
         public float repairEmergency = .25f, upperEmergency = 0, inspectionEmergency = 0, fillEmergency = .014f, redEmergency = .035f;
         // Faint silhouettes everywhere; the existing repair fixture makes the start stand usable.
         public Color ambientEmergency = new Color(.065f, .080f, .10f);
@@ -36,6 +40,8 @@ namespace LastSignal.Game
         }
         void ApplyAmbient(float amount)
         {
+            if (taskDiffuser != null) taskDiffuser.sharedMaterial = amount > .15f ? litDiffuser : unlitDiffuser;
+            foreach (var task in taskLights) Set(task, amount * taskIntensity);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Color.Lerp(ambientEmergency, ambientPowered, amount);
             RenderSettings.reflectionIntensity = reflectionPowered * amount;

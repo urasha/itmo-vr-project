@@ -210,7 +210,16 @@ namespace LastSignal.Editor
             string path=$"{MeshFolder}/{key}.asset";
             var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if(mesh!=null) return mesh;
-            mesh=UnityEngine.Object.Instantiate(template); mesh.name=key;
+            mesh=BuildPlate(size, normalized);
+            mesh.name=key;
+            AssetDatabase.CreateAsset(mesh,path);
+            return mesh;
+        }
+
+        internal static Mesh BuildPlate(Vector3 size, bool normalized = false)
+        {
+            if (template == null) template = AssetDatabase.LoadAssetAtPath<Mesh>(Art + "Meshes/Beveled Unit Box.asset");
+            var mesh=UnityEngine.Object.Instantiate(template);
             float bevel=Mathf.Min(.009f,Mathf.Min(size.x,Mathf.Min(size.y,size.z))*.22f);
             var v=mesh.vertices;
             for(int i=0;i<v.Length;i++) for(int axis=0;axis<3;axis++)
@@ -229,7 +238,7 @@ namespace LastSignal.Editor
                 for(int i=0;i<v.Length;i++) v[i]=new Vector3(v[i].x/size.x,v[i].y/size.y,v[i].z/size.z);
                 mesh.vertices=v; mesh.RecalculateNormals();
             }
-            mesh.RecalculateTangents(); mesh.RecalculateBounds(); AssetDatabase.CreateAsset(mesh,path);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
             return mesh;
         }
 

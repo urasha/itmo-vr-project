@@ -13,7 +13,7 @@ namespace LastSignal.Game
         readonly List<Surface> surfaces = new List<Surface>();
         MaterialPropertyBlock highlight;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        bool lit;
+        int level;
 
         void Awake()
         {
@@ -33,33 +33,35 @@ namespace LastSignal.Game
 
         void LateUpdate()
         {
-            bool near = false;
+            int next = 0;
             if (interactable != null && !interactable.isSelected)
                 foreach (var hand in interactable.interactorsHovering)
                 {
                     if (!(hand is NearFarInteractor nf) || !nf.TryGetComponent<HandGrabPolicy>(out var policy)) continue;
-                    if (policy.SurfaceDistance(interactable) <= policy.nearDistance) { near = true; break; }
+                    if (policy.RemoteTarget == interactable) { next = 2; break; }
+                    if (policy.SurfaceDistance(interactable) <= policy.nearDistance) next = 1;
                 }
-            if (near == lit) return;
-            lit = near;
-            Apply(lit);
+            if (next == level) return;
+            level = next;
+            Apply(level);
         }
 
-        void Apply(bool on)
+        void Apply(int value)
         {
             foreach (var surface in surfaces)
             {
                 if (surface.renderer == null) continue;
-                if (on)
+                if (value != 0)
                 {
                     surface.renderer.GetPropertyBlock(highlight, surface.slot);
-                    var color = surface.color * 1.18f; color.a = surface.color.a;
+                    var color = value == 2 ? Color.Lerp(surface.color, new Color(.22f,.85f,.76f), .58f) : surface.color * 1.18f;
+                    color.a = surface.color.a;
                     highlight.SetColor(BaseColor, color);
                     surface.renderer.SetPropertyBlock(highlight, surface.slot);
                 }
                 else surface.renderer.SetPropertyBlock(surface.original, surface.slot);
             }
         }
-        void OnDisable() { Apply(false); lit = false; }
+        void OnDisable() { Apply(0); level = 0; }
     }
 }

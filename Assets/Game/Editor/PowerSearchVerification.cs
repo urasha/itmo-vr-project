@@ -136,12 +136,12 @@ namespace LastSignal.Game.Editor
             Pose(third,new Vector3(-2,1,-5),Quaternion.identity);yield return new WaitForSeconds(.65f);
             if(third.transform.position.z>-4)throw new Exception("In-bounds module incorrectly auto-returned.");rows.Add("PASS: module remains in room when far from its original shelf.");
             Pose(third,new Vector3(10,1,-3),Quaternion.identity);yield return new WaitForSeconds(.7f);
-            if(Vector3.Distance(third.transform.position,new Vector3(-2.75f,.94f,-.9f))>.25f)throw new Exception("Out-of-bounds recovery failed.");rows.Add("PASS: out-of-bounds module returns to its storage shelf.");
+            if(Vector3.Distance(third.transform.position,GameObject.Find("VENT recovery").transform.position)>.10f)throw new Exception("Out-of-bounds recovery failed.");rows.Add("PASS: out-of-bounds module returns to its storage shelf.");
             Pose(s.incorrectModule,new Vector3(0,-1,0),Quaternion.identity);yield return new WaitForSeconds(.7f);
-            if(s.incorrectModule.transform.position.y<0)throw new Exception("Below-floor recovery failed.");rows.Add("PASS: below-floor recovery.");
+            if(Vector3.Distance(s.incorrectModule.transform.position,GameObject.Find("AUX recovery").transform.position)>.10f)throw new Exception("Below-floor recovery failed.");rows.Add("PASS: below-floor recovery.");
             var button=GameObject.Find("Return modules button").GetComponent<XRSimpleInteractable>();handGo.transform.position=button.transform.position;yield return null;hand.StartManualInteraction((IXRSelectInteractable)button);rows.Add("Recovery press: button="+button.isSelected+" hand="+hand.hasSelection+" correct="+correct.transform.position+" home="+GameObject.Find("PWR recovery").transform.position);yield return new WaitForSeconds(.3f);hand.EndManualInteraction();
             rows.Add("Recovery diagnostic: correct="+correct.transform.position+" selected="+correct.isSelected+" button="+button.isSelected+" home="+s.puzzle.transform.position);
-            if(Vector3.Distance(correct.transform.position,new Vector3(-2.72f,1.06f,-2.65f))>.25f)throw new Exception("Manual recovery failed.");rows.Add("PASS: XRI return button restores modules to original storage positions.");
+            if(Vector3.Distance(correct.transform.position,GameObject.Find("PWR recovery").transform.position)>.10f)throw new Exception("Manual recovery failed.");rows.Add("PASS: XRI return button restores modules to original storage positions.");
             Pose(correct,s.socket.attachTransform.position,s.socket.attachTransform.rotation);yield return new WaitForSeconds(3.3f);
             var guide=UnityEngine.Object.FindFirstObjectByType<PowerRestorationGuidance>();
             if(!s.puzzle.IsSolved||correct.enabled||!s.Repaired||!guide.IsGuiding||!guide.transmitterLight.enabled)throw new Exception("Repair/guidance transition failed.");

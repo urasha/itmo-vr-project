@@ -114,7 +114,7 @@ namespace LastSignal.Game.Editor
             rows.Add("PASS: dark actual ambient, zero pre-power reflections, lit TMP lettering, emissive on lens/nonemissive off lens and two switch clips");
             CaptureReview("Emergency");
             var initialPosition = torch.transform.position;
-            Require(initialPosition.y > .95f && initialPosition.y < 1.08f, "Flashlight fell through start stand");
+            Require(Vector3.Distance(initialPosition, torch.home.position) < .09f, "Flashlight fell through start stand");
             foreach (var hand in hands)
             {
                 foreach (var other in hands) if (other != hand) Palm(other, new Vector3(1.4f, 1.4f, -2));
@@ -171,7 +171,7 @@ namespace LastSignal.Game.Editor
             rows.Add("PASS: direct hand-to-hand transfer retains a single held flashlight");
             right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.25f);
             foreach (var hand in hands) Palm(hand, new Vector3(1.4f, 1.4f, -2));
-            Require(GameObject.Find("Flashlight belt holster") == null, "Holster still in scene");
+            Require(GameObject.Find("Flashlight belt holster") == null, "Unexpected belt holster");
             Require(torch.TryRecover(), "Start-stand return failed");
             yield return new WaitForSeconds(.15f); Require(Vector3.Distance(torch.transform.position, torch.home.position) < .09f, "Home pose incorrect");
             int recovered = torch.RecoveryCount; Palm(right, torch.recoveryButton.transform.position + Vector3.up * .06f);
@@ -187,7 +187,7 @@ namespace LastSignal.Game.Editor
             right.interactor.selectInput.QueueManualState(false, 0); yield return new WaitForSeconds(.15f);
             recovered = torch.RecoveryCount; Place(torch, new Vector3(0, -4, -1), Quaternion.identity); yield return new WaitForSeconds(.65f);
             Require(torch.RecoveryCount > recovered && Vector3.Distance(torch.transform.position, torch.home.position) < .09f && UnityEngine.Object.FindObjectsByType<HandheldFlashlight>(FindObjectsSortMode.None).Length == 1, "Bounds recovery duplicates or loses flashlight");
-            rows.Add("PASS: interactable manual return to stand, removed holster and automatic out-of-bounds recovery of the same single instance");
+            rows.Add("PASS: interactable manual return to stand, automatic out-of-bounds recovery of the same single instance");
             Require(torch.TryRecover(), "Free-body setup before floor recovery failed");
             recovered = torch.RecoveryCount;
             float oldTimeout = torch.unattendedGroundSeconds; torch.unattendedGroundSeconds = 1;
@@ -228,7 +228,7 @@ namespace LastSignal.Game.Editor
             Require(sound.puzzle.IsSolved && sequence.Starting && !sequence.Powered, "Startup sequence missing after normal socket selection");
             Require(sequence.repair.intensity < sequence.repairPowered && sequence.upper.intensity == sequence.upperEmergency, "Main lights switched instantly");
             yield return new WaitForSeconds(2.1f);
-            Require(sequence.Powered && !sequence.Starting && Mathf.Abs(sequence.repair.intensity - 1.8f) < .01f && Mathf.Abs(sequence.upper.intensity - 1.1f) < .01f && !sequence.emergency.enabled, "Startup final light state incorrect");
+            Require(sequence.Powered && !sequence.Starting && Mathf.Abs(sequence.repair.intensity - sequence.repairPowered) < .01f && Mathf.Abs(sequence.upper.intensity - sequence.upperPowered) < .01f && !sequence.emergency.enabled && sequence.taskLights.All(light => light.enabled && Mathf.Abs(light.intensity - sequence.taskIntensity) < .01f), "Startup final light state incorrect");
             Require(sound.stationEffects.PlayCount >= audioBefore + 2 && sound.stationEffects.LastClip == sound.startup.name && !correct.enabled && correct.transform.parent == attach, "Power audio/locked module lost");
             rows.Add("PASS: socket overlap locks module and solves existing puzzle; staged 1.9 s real-light ramp and original latch/startup sounds");
             CaptureReview("Powered");
@@ -255,7 +255,7 @@ namespace LastSignal.Game.Editor
         {
             var torch = UnityEngine.Object.FindFirstObjectByType<HandheldFlashlight>();
             var pos = torch.transform.position; var rot = torch.transform.rotation; bool on = torch.IsOn;
-            var views = new[] { ("Start", new Vector3(0,1.65f,0), new Vector3(-.78f,.99f,.12f)), ("Passage", new Vector3(.8f,1.65f,-.5f), new Vector3(.6f,1.35f,-4.8f)), ("Stairs", new Vector3(4.18f,1.65f,.30f), new Vector3(4.18f,1.4f,-2.4f)), ("Cabinet", new Vector3(-1.65f,1.65f,-2.5f), new Vector3(-2.75f,1.05f,-2.65f)), ("PowerPanel", new Vector3(.25f,1.55f,.1f), new Vector3(0,1.08f,1.34f)) };
+            var views = new[] { ("Start", new Vector3(0,1.65f,0), UnityEngine.Object.FindFirstObjectByType<HandheldFlashlight>().home.position), ("Passage", new Vector3(.8f,1.65f,-.5f), new Vector3(.6f,1.35f,-4.8f)), ("Stairs", new Vector3(4.18f,1.65f,.30f), new Vector3(4.18f,1.4f,-2.4f)), ("Cabinet", new Vector3(-1.65f,1.65f,-2.5f), new Vector3(-2.75f,1.05f,-2.65f)), ("PowerPanel", new Vector3(.25f,1.55f,.1f), new Vector3(0,1.08f,1.34f)) };
             try
             {
                 foreach (var view in views)

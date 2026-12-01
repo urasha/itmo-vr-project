@@ -1,5 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Transformers;
 using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
@@ -18,15 +20,22 @@ namespace LastSignal.Game
         public CurveInteractionCaster farCaster;
         public LineRenderer pointer;
         [Range(.04f, .2f)] public float nearDistance = .12f;
-        [Range(.2f, 2f)] public float remoteDistance = 1f;
+        [Range(.3f, 4f)] public float remoteDistance = 2.25f;
+        [Min(.1f)] public float pullSpeed = 3.5f;
+        [Range(0, .25f)] public float arcHeight = .11f;
         [Range(.05f, .8f)] public float remoteTriggerThreshold = .2f;
         public LayerMask obstructionMask = ~0;
         readonly RaycastHit[] hits = new RaycastHit[64];
         readonly Collider[] originOverlaps = new Collider[24];
         readonly List<IXRInteractable> validTargets = new List<IXRInteractable>();
+        readonly PullFlight flight = new PullFlight();
+        public bool PullInProgress => flight.item != null && !flight.arrived;
+        public XRGrabInteractable RemoteTarget { get; private set; }
+        bool waitForRelease;
 
         public bool canProcess => isActiveAndEnabled;
         public bool RemoteIntent => interactor != null && interactor.activateInput.ReadValue() >= remoteTriggerThreshold &&
+            !interactor.hasSelection && !waitForRelease &&
             !(teleportInteractor != null && teleportInteractor.isActiveAndEnabled);
 
         void OnEnable()
@@ -35,6 +44,8 @@ namespace LastSignal.Game
             interactor.hoverFilters.Add(this);
             interactor.selectFilters.Add(this);
             interactor.targetFilter = this;
+            interactor.selectEntered.AddListener(StartPull);
+            interactor.selectExited.AddListener(EndPull);
             Application.onBeforeRender += UpdatePointer;
             if (pointer != null) pointer.enabled = false;
         }
@@ -46,13 +57,23 @@ namespace LastSignal.Game
             {
                 interactor.hoverFilters.Remove(this);
                 interactor.selectFilters.Remove(this);
-                if (interactor.targetFilter == this) interactor.targetFilter = null;
+                interactor.selectEntered.RemoveListener(StartPull);
+                interactor.selectExited.RemoveListener(EndPull);
+                flight.Clear();
+                waitForRelease = false;
+                if (ReferenceEquals(interactor.targetFilter, this)) interactor.targetFilter = null;
             }
             if (pointer != null) pointer.enabled = false;
         }
 
         void Update()
         {
+            if (waitForRelease && !interactor.selectInput.ReadIsPerformed()) waitForRelease = false;
+            if (flight.blocked && flight.item != null)
+            {
+                waitForRelease = true;
+                interactor.interactionManager.SelectExit((IXRSelectInteractor)interactor, flight.item);
+            }
             if (nearCaster != null) nearCaster.castRadius = nearDistance;
             // The cast may begin a few cm away from the palm. The filter enforces the exact surface distance.
             if (farCaster != null) farCaster.castDistance = remoteDistance +
@@ -68,11 +89,77 @@ namespace LastSignal.Game
             if (IsHeld(item)) return true;
             if (!TryAccessibleSurface(item, out var point, out var distance)) return false;
             if (distance <= nearDistance) return true;
-            return item is XRGrabInteractable && RemoteIntent && distance <= remoteDistance;
+            return item is XRGrabInteractable portable && !portable.isSelected && !(portable is TetheredPlug) &&
+                RemoteIntent && distance <= remoteDistance;
         }
 
         public bool Process(IXRHoverInteractor source, IXRHoverInteractable item) => Allows(item);
-        public bool Process(IXRSelectInteractor source, IXRSelectInteractable item) => Allows(item);
+        public bool Process(IXRSelectInteractor source, IXRSelectInteractable item) => !waitForRelease && Allows(item);
+
+        void StartPull(SelectEnterEventArgs args)
+        {
+            if (!(args.interactableObject is XRGrabInteractable item)) return;
+            float distance = SurfaceDistance(item);
+            if (distance <= nearDistance || item is TetheredPlug) return;
+            flight.Start(this, item, Mathf.Clamp(distance / pullSpeed, .22f, .8f));
+        }
+
+        void EndPull(SelectExitEventArgs args)
+        {
+            if (ReferenceEquals(args.interactableObject, flight.item)) flight.Clear();
+        }
+
+        // Appended after the object's normal grip transformer. Its destination is the same
+        // left/right grip pose that XRI uses for near pickup, including a moving hand.
+        sealed class PullFlight : IXRGrabTransformer
+        {
+            public XRGrabInteractable item;
+            public bool arrived, blocked;
+            public bool canProcess => item != null && !arrived;
+            HandGrabPolicy hand;
+            Rigidbody body;
+            Pose start;
+            float began, duration, originalEase;
+            public void Start(HandGrabPolicy policy, XRGrabInteractable target, float seconds)
+            {
+                Clear();
+                hand = policy; item = target; duration = seconds; began = Time.time;
+                body = target.GetComponent<Rigidbody>();
+                start = new Pose(item.transform.position, item.transform.rotation);
+                originalEase = item.attachEaseInTime; item.attachEaseInTime = 0;
+                item.AddSingleGrabTransformer(this);
+            }
+            public void Clear()
+            {
+                if (item != null)
+                {
+                    item.RemoveSingleGrabTransformer(this);
+                    item.attachEaseInTime = originalEase;
+                }
+                item = null; body = null; blocked = arrived = false;
+            }
+            public void Process(XRGrabInteractable grab, XRInteractionUpdateOrder.UpdatePhase phase, ref Pose target, ref Vector3 scale)
+            {
+                float t = Mathf.Clamp01((Time.time - began) / duration);
+                float eased = Mathf.SmoothStep(0, 1, t);
+                Vector3 next = Vector3.Lerp(start.position, target.position, eased) +
+                    Vector3.up * (4 * eased * (1 - eased) * hand.arcHeight);
+                var current = grab.transform.position;
+                var step = next - current;
+                if (!blocked && body != null && step.sqrMagnitude > .000001f &&
+                    body.SweepTest(step.normalized, out var hit, step.magnitude, QueryTriggerInteraction.Ignore) &&
+                    !hand.IsIgnored(hit.collider, grab)) blocked = true;
+                if (!blocked && (!hand.ClearSegment(current, next, grab) ||
+                    !hand.ClearSegment(hand.palm.position, current, grab))) blocked = true;
+                target = blocked ? new Pose(current, grab.transform.rotation) :
+                    new Pose(next, Quaternion.Slerp(start.rotation, target.rotation, eased));
+                arrived = !blocked && t >= 1;
+            }
+            public void OnLink(XRGrabInteractable grab) { }
+            public void OnUnlink(XRGrabInteractable grab) { }
+            public void OnGrab(XRGrabInteractable grab) { }
+            public void OnGrabCountChanged(XRGrabInteractable grab, Pose pose, Vector3 scale) { }
+        }
         public void Link(IXRInteractor source) { }
         public void Unlink(IXRInteractor source) { }
         public void Process(IXRInteractor source, List<IXRInteractable> targets, List<IXRInteractable> results)
@@ -142,18 +229,28 @@ namespace LastSignal.Game
         [BeforeRenderOrder(102)]
         void UpdatePointer()
         {
+            RemoteTarget = null;
             if (pointer == null || interactor == null) return;
             pointer.enabled = false;
             if (!RemoteIntent || !interactor.isActiveAndEnabled || interactor.hasSelection) return;
             interactor.GetValidTargets(validTargets);
             foreach (var item in validTargets)
             {
-                if (!(item is XRGrabInteractable) || !Allows(item) ||
-                    !TryAccessibleSurface(item, out var point, out var distance) || distance <= nearDistance) continue;
+                if (!TryAccessibleSurface(item, out var point, out var distance)) continue;
+                if (distance <= nearDistance) break;
+                if (!(item is XRGrabInteractable grab) || !Allows(item) || !grab.IsSelectableBy((IXRSelectInteractor)interactor)) continue;
+                RemoteTarget = grab;
                 pointer.enabled = true;
-                pointer.positionCount = 2;
+                pointer.positionCount = 19;
                 pointer.SetPosition(0, palm.position);
-                pointer.SetPosition(1, point);
+                var aim = Quaternion.LookRotation((point - palm.position).normalized);
+                float radius = Mathf.Clamp(distance * .012f, .012f, .026f);
+                point = Vector3.MoveTowards(point, palm.position, .008f);
+                for (int i = 0; i < 18; i++)
+                {
+                    float a = (i % 17) * (Mathf.PI * 2 / 17);
+                    pointer.SetPosition(i + 1, point + aim * new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * radius);
+                }
                 break;
             }
         }

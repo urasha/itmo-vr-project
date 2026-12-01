@@ -68,6 +68,7 @@ namespace LastSignal.Game.Editor
             puzzle.screen.enabled = false;
             puzzle.displaySurface.sharedMaterial = puzzle.screenOff;
             SignalTransmissionSetup.Apply(false);
+            TechnicalBayPass.RefreshIfPresent();
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene()); AssetDatabase.SaveAssets();
         }

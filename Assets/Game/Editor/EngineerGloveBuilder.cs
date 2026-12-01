@@ -137,7 +137,6 @@ namespace LastSignal.Editor
             pose.ring = Finger(imported.transform, "ring", suffix); pose.pinky = Finger(imported.transform, "pinky", suffix);
             pose.thumb = Bones(imported.transform, "finger_thumb_0_" + suffix, "finger_thumb_1_" + suffix, "finger_thumb_2_" + suffix);
             pose.valveFingerRig = true;
-            pose.connectorPalmLift = .012f;
             var wrist = Find(imported.transform, "wrist_" + suffix);
             var tip = Find(imported.transform, "finger_middle_" + suffix + "_end");
             float sourceLength = Vector3.Distance(wrist.position, tip.position);
@@ -177,7 +176,8 @@ namespace LastSignal.Editor
             near.castRadius = .12f;
             near.physicsTriggerInteraction = QueryTriggerInteraction.Collide;
             far.castDistance = 1.15f;
-            far.hitDetectionType = CurveInteractionCaster.HitDetectionType.Raycast;
+            far.hitDetectionType = CurveInteractionCaster.HitDetectionType.SphereCast;
+            far.sphereCastRadius = .028f;
             far.enableStabilization = false;
             far.raycastMask = Physics.DefaultRaycastLayers;
             // Keep the existing aim pose for pointing and the separate teleport interactor unchanged.
@@ -187,10 +187,10 @@ namespace LastSignal.Editor
             line.useWorldSpace = true;
             line.positionCount = 2;
             line.widthMultiplier = 1f;
-            line.startWidth = .0011f; line.endWidth = .0007f;
+            line.startWidth = .0032f; line.endWidth = .0025f;
             line.numCapVertices = 2; line.numCornerVertices = 0;
-            line.startColor = new Color(.48f,.7f,.8f,.25f);
-            line.endColor = new Color(.65f,.82f,.9f,.45f);
+            line.startColor = new Color(.40f,.80f,.74f,.55f);
+            line.endColor = new Color(.69f,1f,.94f,.95f);
             line.enabled = false;
             var policy = interactor.GetComponent<HandGrabPolicy>() ?? interactor.gameObject.AddComponent<HandGrabPolicy>();
             policy.interactor = interactor; policy.palm = palm; policy.playerRoot = origin;
@@ -198,7 +198,7 @@ namespace LastSignal.Editor
             policy.playerHead = origin.GetComponent<Unity.XR.CoreUtils.XROrigin>().Camera.transform;
             policy.nearCaster = near; policy.farCaster = far; policy.pointer = line;
             policy.teleportInteractor = controller.Find("Teleport Interactor").GetComponent<XRRayInteractor>();
-            policy.nearDistance = .12f; policy.remoteDistance = 1f; policy.remoteTriggerThreshold = .2f;
+            policy.nearDistance = .12f; policy.remoteDistance = 2.25f; policy.remoteTriggerThreshold = .2f;
             var haptics = interactor.GetComponent<SimpleHapticFeedback>();
             haptics.playHoverEntered = true;
             haptics.hoverEnteredData.amplitude = .08f; haptics.hoverEnteredData.duration = .035f;
